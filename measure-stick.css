@@ -1,0 +1,157 @@
+.nm-measure-tool {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  color: #164e57;
+  font: 600 12px/1.35 system-ui, sans-serif;
+}
+.nm-measure-tool button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 2px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nm-measure-tool button:hover { background: #eef4ee; }
+.nm-measure-tool button[aria-pressed="true"] { background: #125565; color: #fff; }
+.nm-measure-tool output {
+  padding: 3px 9px;
+  font-variant-numeric: tabular-nums;
+  background: #fff;
+  border-radius: 0 2px 2px 0;
+}
+.nm-measure-stick, .nm-angle-pane { z-index: 680; pointer-events: none; }
+.nm-measure-line, .nm-angle-line-ref, .nm-angle-line-arm {
+  position: absolute;
+  left: 0;
+  top: -1.5px;
+  height: 3px;
+  transform-origin: left center;
+  background: #125565;
+  box-shadow: 0 0 0 1.5px white, 0 1px 5px #17364a99;
+}
+.nm-angle-line-ref {
+  top: -2px;
+  height: 4px;
+  background: #e87513;
+}
+.nm-angle-ref-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: #fff;
+  color: #944509;
+  box-shadow: 0 1px 4px #17364a66;
+  font: 600 11px/1.2 system-ui, sans-serif;
+}
+.nm-angle-readout { text-wrap: balance; }
+.nm-measure-tool:has(.nm-angle-inputs:not([hidden])) {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  max-width: 680px;
+}
+.nm-angle-inputs:not([hidden]) {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px 9px;
+  padding: 6px 9px 8px;
+  border-top: 1px solid #d8e3e6;
+}
+.nm-angle-inputs label {
+  display: grid;
+  align-content: end;
+  gap: 3px;
+  font-size: 11px;
+}
+.nm-angle-inputs input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid #a1b9b6;
+  border-radius: 4px;
+  color: #164e57;
+  font: 500 12px/1.35 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.nm-angle-inputs input:focus { outline: 2px solid #125565; outline-offset: 1px; }
+.nm-angle-input-error { grid-column: 1 / -1; color: #9a3412; }
+.nm-angle-input-error:empty { display: none; }
+@media (max-width: 960px) {
+  .nm-angle-inputs:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Center on the layer position even when Leaflet writes inline top and left. */
+.nm-measure-point, .nm-angle-point {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: -3px 0 0 -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e87513;
+  box-shadow: 0 0 0 1.5px #fff;
+  pointer-events: none;
+  z-index: 2; /* Stay above even the active grip and short-span leaders. */
+}
+:is(.nm-measure-handle, .nm-angle-handle) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: -7px 0 0 -7px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  color: #125565;
+  border: 2px solid currentColor;
+  background: transparent;
+  box-shadow: 0 0 0 1.5px #fff, 0 1px 5px #17364a99;
+  font: 700 11px/1 system-ui, sans-serif;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+:is(.nm-measure-handle, .nm-angle-handle):hover, :is(.nm-measure-handle, .nm-angle-handle):focus-visible { outline: 2px solid #e59712; }
+:is(.nm-measure-handle, .nm-angle-handle):active { cursor: grabbing; z-index: 1; }
+:is(.nm-measure-handle, .nm-angle-handle) span {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  text-shadow: -1px -1px #fff, 1px -1px #fff, -1px 1px #fff, 1px 1px #fff;
+  pointer-events: none;
+}
+:is(.nm-measure-handle, .nm-angle-handle).nm-label-below span { bottom: auto; top: 14px; }
+.nm-measure-center {
+  margin: -13px 0 0 -13px;
+  width: 26px;
+  height: 26px;
+  background: #fff;
+  box-shadow: 0 1px 5px #17364a99;
+}
+.nm-measure-center svg { display: block; margin: auto; pointer-events: none; }
+/* Offset each 14px ring by 30px, keeping the leader tip at its dot. */
+:is(.nm-measure-handle, .nm-angle-handle)[data-side="above"] { margin-top: -37px; }
+:is(.nm-measure-handle, .nm-angle-handle)[data-side="below"] { margin-top: 23px; }
+:is(.nm-measure-handle, .nm-angle-handle)[data-side="above"]::after,
+:is(.nm-measure-handle, .nm-angle-handle)[data-side="below"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  width: 2px;
+  height: 24px;
+  background: #125565;
+  box-shadow: 0 0 0 1px #fff;
+  pointer-events: none;
+}
+:is(.nm-measure-handle, .nm-angle-handle)[data-side="above"]::after { bottom: -25px; }
+:is(.nm-measure-handle, .nm-angle-handle)[data-side="below"]::after { top: -25px; }

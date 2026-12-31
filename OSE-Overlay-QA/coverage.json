@@ -1,0 +1,48 @@
+{
+  "source": "https://services2.arcgis.com/qXZbWTdPDbTjl7Dy/arcgis/rest/services/Points_of_Diversion/FeatureServer/0",
+  "sourceRows": 280985,
+  "included": 275176,
+  "excluded": {
+    "county conflict": 5353,
+    "no location or county": 456
+  },
+  "counties": {
+    "Cibola": 4682,
+    "McKinley": 3522,
+    "Santa Fe": 22220,
+    "Catron": 5693,
+    "Rio Arriba": 13110,
+    "Bernalillo": 28227,
+    "Valencia": 19154,
+    "Socorro": 4184,
+    "Sandoval": 13565,
+    "San Miguel": 5296,
+    "Taos": 12375,
+    "Torrance": 8235,
+    "Sierra": 5153,
+    "Los Alamos": 178,
+    "Harding": 876,
+    "Do\u00f1a Ana": 19377,
+    "Otero": 9525,
+    "Lincoln": 7199,
+    "Hidalgo": 2944,
+    "Grant": 10166,
+    "Luna": 8019,
+    "Eddy": 9665,
+    "Lea": 22084,
+    "Curry": 4207,
+    "Guadalupe": 941,
+    "De Baca": 1405,
+    "Roosevelt": 6484,
+    "Chaves": 10801,
+    "Quay": 2007,
+    "San Juan": 6498,
+    "Mora": 2429,
+    "Colfax": 2290,
+    "Union": 2665
+  },
+  "dumpDates": {
+    "2026-12-01": 275176
+  },
+  "rule": "Valid point inside the recorded county. Exclusions are unverified."
+}

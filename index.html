@@ -1,0 +1,2788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Mexico Map</title>
+<link rel="stylesheet" href="Integrated-Map-QA/vendor/leaflet.css">
+
+<script src="Integrated-Map-QA/vendor/leaflet.js"></script>
+<script src="Integrated-Map-QA/vendor/chart.umd.min.js"></script>
+<script src="shared-map-state.js"></script>
+<script src="operator-links.js"></script>
+<style>
+  html,body{margin:0;height:100%;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c2733}
+  #app{display:flex;height:100%}
+  #side{width:340px;min-width:340px;overflow-y:auto;background:#f7f5f0;border-right:1px solid #d8d2c4;padding:14px 14px 30px;box-sizing:border-box}
+  #map{flex:1}
+  h1{font-size:17px;margin:0 0 2px;line-height:1.25}
+  .sub{font-size:11.5px;color:#6b7280;margin-bottom:12px}
+  h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#7a7261;margin:16px 0 6px}
+  label.row{display:flex;align-items:center;gap:7px;font-size:13px;padding:2.5px 0;cursor:pointer}
+  select,input[type=text]{width:100%;box-sizing:border-box;padding:6px 8px;font-size:13px;border:1px solid #c9c2b2;border-radius:6px;background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #wellDates{margin:10px 0;padding:8px 9px;min-width:0;border:1px solid #c9c2b2;border-radius:6px;font-size:12px}
+  #wellDates legend{color:#164e57;font-weight:600}
+  #wellDates .date-choice{display:flex;gap:6px;margin-bottom:6px}
+  #wellDates select,#wellDates label{min-width:0}
+  #wellDates button{flex:none}
+  #wellDates button:disabled{opacity:.6;cursor:default}
+  #wellDates input{display:block;box-sizing:border-box;width:100%;min-width:0;margin:3px 0;padding:5px 4px;font:inherit;border:1px solid #c9c2b2;border-radius:5px}
+  #wellDateCount,#wellDateSource{margin-top:4px;line-height:1.4}
+  #results{max-height:260px;overflow-y:auto;margin-top:6px}
+  .res{padding:6px 8px;border:1px solid #ddd6c6;border-radius:6px;margin-bottom:5px;background:#fff;cursor:pointer;font-size:12.5px}
+  .res:hover{background:#eef4ee}
+  .res b{font-size:13px}
+  .nm-well-row{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:stretch;gap:4px}
+  .nm-well-row label{display:grid;place-items:center;cursor:pointer;margin-bottom:4px}
+  .nm-well-row input,#nmMatchWells{accent-color:#14695e;cursor:pointer}
+  .nm-well-row input{width:16px;height:16px;margin:0}
+  .nm-well-row button{overflow-wrap:anywhere}
+  #results .nm-well-row{grid-template-columns:24px minmax(0,1fr) 62px}
+  #results .nm-well-row .nm-pick{margin-bottom:5px}
+  .nm-pick,#nmMyWells button{color:#164e57;font:600 12px/1.3 system-ui;background:#fff;border:1px solid #9abcb3;border-radius:5px;cursor:pointer;padding:5px 6px}
+  .nm-pick:hover,#nmMyWells button:hover:not(:disabled){background:#eef4ee}
+  .nm-pick.is-picked{background:#d4e9e8;border-color:#588988}
+  .nm-pick-all{display:block;width:100%;margin-bottom:5px}
+  #nmMyWells{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:4px 0;font-size:13px}
+  #nmMyWells label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  #nmMyWells input{accent-color:#14695e}
+  #nmPickedList{max-height:220px;overflow-y:auto;margin:4px 0 8px}
+  .nm-picked-row{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:4px;align-items:stretch;margin-bottom:5px;content-visibility:auto;contain-intrinsic-size:auto 56px}
+  .nm-picked-row .res{display:block;width:100%;margin:0;text-align:left;font-family:inherit;color:#172f37;overflow-wrap:anywhere}
+  .nm-picked-row .muted{display:block}
+  .nm-picked-x{font-size:15px;line-height:1}.nm-picked-x:hover{color:#9a2626}
+  .nm-area-tool button{display:block;border:0;border-radius:2px;background:#fff;color:#164e57;font:600 12px/1.3 system-ui;padding:6px 8px;cursor:pointer}
+  .nm-area-tool button:hover{background:#eef4ee}.nm-area-tool button[aria-pressed="true"]{background:#125565;color:#fff}
+  #nmMyWells :disabled,#nmMyWells label:has(:disabled){opacity:.55;cursor:default}
+  #nmWellIsolation:not([hidden]){display:flex;position:sticky;top:0;z-index:5;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;margin:0 0 8px;padding:7px;background:#e2eeeb;border:1px solid #9abcb3;border-radius:6px;color:#154941;font:600 12px/1.35 system-ui}
+  #side:has(#nmWellIsolation:not([hidden])){scroll-padding-top:60px}
+  #nmWellIsolation button,.nm-well-actions button{color:#164e57;font:600 12px/1.3 system-ui;background:white;border:1px solid #9abcb3;border-radius:5px;cursor:pointer;padding:5px 7px}
+  .nm-well-actions{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+  #nmWellIsolation button:hover,.nm-well-actions button:hover{background:#eef4ee}
+  .muted{color:#6b7280;font-size:11.5px}
+  #detail{font-size:13px}
+  #gridReading:not([hidden]){margin:7px 0 9px;padding:8px 10px;background:#ebf4fc;border-left:3px solid #276592;border-radius:4px;font:12px/1.5 system-ui;color:#1a405a;overflow-wrap:anywhere}
+  #gridReading strong,#gridReading span{display:block}
+  #gridReading strong{font-size:13px}
+  #gridReading small{font-size:11.5px;color:#365d71}
+  #detail .grid-comparison{border-top:1px solid #dedace;margin-top:10px;padding-top:8px;color:#645b43;font-weight:650}
+  #detail table{border-collapse:collapse;width:100%;margin:6px 0}
+  #detail td{padding:2.5px 4px;border-bottom:1px solid #e5dfd0;vertical-align:top}
+  #detail td:first-child{color:#6b7280;width:46%}
+  .legend{display:flex;align-items:center;gap:6px;font-size:11px;color:#555}
+  .grad{flex:1;height:10px;border-radius:4px;background:linear-gradient(90deg,#f7fbff,#c6dbef,#6baed6,#2171b5,#08306b)}
+  .leaflet-popup-content{font-size:12.5px;line-height:1.45}
+  .leaflet-popup-content table{border-collapse:collapse}
+  .leaflet-popup-content td{padding:1.5px 6px 1.5px 0;vertical-align:top}
+  .leaflet-popup-content td:first-child{color:#666}
+  a.srp{font-weight:600}
+  .note{background:#fff8e1;border:1px solid #e3d9ae;border-radius:6px;padding:7px 9px;font-size:12px;margin-top:8px}
+  .chip{display:inline-block;background:#e8e2d4;border-radius:10px;padding:1px 8px;font-size:11px;margin:1px 2px 1px 0}
+  #status{font-size:11.5px;color:#8a6d1a;min-height:14px}
+  #detailHeading{scroll-margin-top:8px}
+  #map .leaflet-overlay-pane canvas{pointer-events:none}
+  .nm-hover{pointer-events:none;width:var(--nm-hover-width,min(300px,60vw));max-width:calc(100vw - 16px);white-space:normal;overflow-wrap:anywhere;padding:7px 9px}
+  .nm-hover .hover-line{margin:0 0 5px}
+  .nm-hover .hover-line:last-child{margin-bottom:0}
+  .nm-hover .hover-more{color:#555;font-size:11px}
+  .nm-hover-shifted::before{visibility:hidden}
+  #pickBox{margin:6px 0}
+  #activeLayerList{border:1px solid #d8d2c4;border-radius:6px;padding:8px 10px;margin:12px 0 4px;background:#fff}
+  #activeLayerList summary{font-size:12px;font-weight:600;cursor:pointer;text-transform:uppercase;letter-spacing:.06em;color:#7a7261}
+  #layersOnList{margin:6px 0 8px 16px;padding:0;font-size:12px}
+  #layerRows{max-height:220px;overflow-y:auto;margin-top:6px}
+  #layerRows button{display:block;width:100%;text-align:left;background:#fff;border:1px solid #ddd6c6;border-radius:5px;padding:4px 7px;margin-bottom:4px;font-size:12px;cursor:pointer}
+  #layerRows button:hover{background:#eef4ee}
+  .listNav{display:flex;gap:6px;align-items:center;margin-top:4px}
+  #exportDetail{margin:2px 0 4px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #666;margin-right:3px}
+</style>
+<style>
+#app #side{width:min(365px,43vw);min-width:min(365px,43vw)}
+#app #map[hidden],.nm-formation-3d[hidden]{display:none!important}
+.nm-top-legend{margin:8px 0;padding:8px 10px;background:#f2f6fa;border-radius:7px}.nm-top-legend[hidden]{display:none}.nm-top-band{height:10px;border-radius:5px;margin:5px 0;background:linear-gradient(90deg,#2a478a,#37a0a0,#e7bb46,#a43c57)}.nm-top-ticks{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}.nm-location-evidence{margin:0 0 10px;padding:10px 12px;border:1px solid #b5cbe0;border-left:4px solid #176797;border-radius:8px;background:#edf5fc;color:#17324d;line-height:1.4}
+.nm-formation-3d{flex:1;min-width:0;width:100%;height:100%;touch-action:none}
+#nmIntegratedPanel{margin:8px 0;padding:9px;border:1px solid #bfced5;border-radius:8px;background:#f3f8fb}
+#nmIntegratedPanel h2{margin:0;font-size:15px;color:#173c51}
+.nm-integrated-card{margin:6px 0;padding:7px;background:#fff;border:1px solid #d7e3e8;border-radius:5px}
+.nm-integrated-card summary{cursor:pointer;font-weight:650;color:#194767}
+.nm-integrated-card label{display:block;margin:5px 0;font-size:13px}
+.nm-integrated-card label span{display:block;font-weight:550}
+.nm-integrated-card select,.nm-integrated-card input:not([type=checkbox]):not([type=file]){max-width:100%;box-sizing:border-box}
+.nm-integrated-card button{margin:3px 4px 3px 0}
+.nm-integrated-card table{width:100%;table-layout:fixed}
+.nm-integrated-card input[type=number]{max-width:100%}
+.nm-domain-legend{margin:5px 0;font-size:12px;color:#214253;background:#edf4f7;padding:5px}
+@media(max-width:620px){#app{display:grid;grid-template-rows:48% 52%}#app #side{width:100%;min-width:0}#app #map,.nm-formation-3d{width:100%;height:100%;min-height:0}}
+</style>
+<style>
+.nm-geologic-tools{position:absolute;right:9px;top:64px;width:106px;box-sizing:border-box;display:grid;gap:4px;z-index:420;padding:7px 5px;background:#fffffff2;color:#193d4d;border:1px solid #b8c7c9;border-radius:7px;font:11px system-ui}
+.nm-geologic-tools[hidden]{display:none!important}
+.nm-geologic-tools button,.nm-geologic-tools select{font:inherit;padding:3px 2px;color:#193d4d;background:#fafcfb;border:1px solid #a7b9ba;border-radius:4px;min-height:22px}
+.nm-geologic-tools button[aria-pressed="true"]{font-weight:bold;background:#d4e9e8;border-color:#588988}
+.nm-geologic-tools label{display:grid;grid-template-columns:50px 1fr;align-items:center;font-weight:600}
+.nm-geologic-tools small{line-height:1.2}
+@media(max-height:580px){.nm-geologic-tools{font-size:10px;top:62px;gap:2px;width:100px;padding:4px}.nm-geologic-tools button,.nm-geologic-tools select{min-height:19px}}
+@media(max-width:620px){.nm-geologic-tools{width:87px;top:auto;bottom:12px;font-size:9px;gap:2px}.nm-geologic-tools small{display:none}.nm-geologic-tools label{grid-template-columns:44px 1fr}}
+</style>
+<style>
+#nm-reference-data{border:1px solid #aab8cf;background:#f6f3fc;margin:8px 0;padding:7px;border-radius:7px;color:#262f4b}
+#nm-reference-data summary{cursor:pointer;font-weight:650}
+#nm-reference-data label{display:block;margin-top:5px}
+#nm-reference-data button{margin:3px}
+#nm-reference-data pre{max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#fff;padding:4px}
+</style><style>
+.wb-open{display:block;width:100%;margin:5px 0 12px;border:1px solid #197282;border-radius:6px;background:#125565;color:#fff;padding:9px 10px;text-align:left;font-weight:700}
+#nm-3d-workbench{position:fixed;inset:0;z-index:6000;display:grid;grid-template:54px minmax(0,1fr)/minmax(218px,278px) minmax(0,1fr);background:#eef4f6;color:#17354a;font:13px system-ui}
+#nm-3d-workbench[hidden]{display:none!important}
+#nm-3d-workbench>header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:6px 13px;background:#123748;color:#fff}
+#nm-3d-workbench header strong{display:block;font-size:17px}#nm-3d-workbench header small{display:block;color:#d0e9ee}
+.wb-quick{margin-left:auto;display:flex;gap:4px;align-items:center}.wb-quick button[aria-pressed="true"]{background:#c4e5e8;color:#0d4554}#nm-3d-workbench header>button{white-space:nowrap}
+#nm-3d-workbench aside{padding:10px;overflow:auto;border-right:1px solid #b9cbd2;background:#f8fbfc}
+#nm-3d-workbench aside fieldset{margin:9px 0;padding:6px 7px;border:1px solid #c1d3d8;border-radius:7px;background:#fff}
+#nm-3d-workbench legend{color:#154d63;font-weight:700}
+#nm-3d-workbench label{display:block;margin:5px 0;font-weight:600}
+#nm-3d-workbench input:not([type=checkbox]),#nm-3d-workbench select{display:block;width:100%;margin:2px 0 3px;box-sizing:border-box}
+#nm-3d-workbench input,#nm-3d-workbench button,#nm-3d-workbench select{font:inherit}
+#nm-3d-workbench button{border:1px solid #8ba9b3;border-radius:5px;background:#f7fbfc;color:#15384a;padding:4px 7px;cursor:pointer}
+#nm-3d-workbench button:hover{background:#d8eff0}
+#nm-3d-workbench .wb-check{display:flex;align-items:center;gap:5px;font-weight:500}
+.wb-buttons{display:flex;gap:4px;flex-wrap:wrap}
+.wb-muted,.wb-readout{margin:5px 0}.wb-muted{font-size:11px;color:#3d5867}
+.wb-viewport{position:relative;background:#f3f7fa;min-width:0;min-height:0;overflow:hidden}
+.wb-canvas{display:block;width:100%;height:100%;touch-action:none}
+.wb-viewport .nm-face-selection{max-width:42%}
+.wb-scene-message{position:absolute;top:65px;left:12px;padding:6px 9px;background:#fff;border:1px solid #abc9d1;max-width:80%;z-index:450}
+.wb-provenance{background:#edf5f7;border-left:4px solid #23717e;padding:6px 7px;margin-top:8px}
+#nm-3d-workbench pre{font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){#nm-3d-workbench{grid-template-columns:205px minmax(0,1fr);font-size:11px}}
+</style><link rel="stylesheet" href="dca-ui.css">
+<link rel="stylesheet" href="area.css">
+<link rel="stylesheet" href="manual-wells.css">
+<link rel="stylesheet" href="measure-stick.css">
+<link rel="stylesheet" href="show-coordinates.css">
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <div id="nmWellIsolation" hidden>
+      <span id="nmIsolateCount" role="status"></span>
+      <button type="button" id="nmShowAllWells" title="Clear isolation and keep individual hides and layer filters">Show all wells</button>
+    </div>
+    <h1>New Mexico Map</h1>
+    <div class="qa-tag">Oil &amp; gas · 33 counties · Public records</div>
+    <div style="font:12px/1.45 system-ui;color:#664019;background:#fff5d9;padding:6px 9px;border-left:3px solid #bd7612;margin:5px 0 8px"><b>Partial coverage</b> · <a href="coverage.html" target="_blank" rel="noopener">County counts and gaps</a><br>CHECK requires review. Missing data do not establish inactivity.</div>
+    <button type="button" id="nmResetSettings" class="nm-pick" style="display:block;width:100%;margin:0 0 8px">Reset settings</button>
+    <div class="sub">Statewide OCD surface wells and facilities, BLM leases and agreements, NM SLO leases and OSE diversions. Missing records and unresolved completion or formation evidence require review. See the <a href="coverage.html" target="_blank" rel="noopener">coverage report</a>.<br>Production and decline-curve analysis on the BLM CadNSDI PLSS grid · BLM leases &amp; agreements · OCD surface points and available bottom holes from footage calls<br>
+    Sources: NM OCD / GO-TECH (ONGARD) production 1970–2026 where available · BLM PLSS (CadNSDI) &amp; MLRS · NM OCD GIS. Fit values are <b>estimates</b>. Esri street and satellite tiles and external record links require internet access. The map data are local.</div>
+
+    <div class="mw-search-title"><h3>Well search</h3>
+      <button type="button" id="mw-add" class="nm-pick" aria-controls="mw-editor" aria-expanded="false">Add well by location</button>
+    </div>
+    <div id="mw-message" role="status" hidden></div>
+    <div class="nm-search-wrap">
+      <input type="text" id="q" placeholder="API, APD, well name or operator" aria-label="Search wells by API, APD, well name or operator" aria-controls="results" autocomplete="off">
+      <button type="button" id="qClear" class="nm-search-clear" aria-label="Clear well search" hidden>&times;</button>
+    </div>
+    <label class="row" title="Follow the search text and current well, county, township, section and formation filters">
+      <input type="checkbox" id="nmMatchWells" autocomplete="off"> Show only matching wells
+    </label>
+    <div id="nmMyWells" role="group" aria-label="My wells">
+      <strong id="nmPickedCount" role="status">My wells (0)</strong>
+      <label title="Show only the wells on this list. Layer filters, hidden wells and the Wells switch still apply"><input type="checkbox" id="nmPickedOnly" autocomplete="off" disabled> Show only my wells</label>
+      <button type="button" id="nmPickedToggle" aria-controls="nmPickedList" aria-expanded="true" disabled>Close</button>
+      <button type="button" id="nmPickedExport" title="Download this list as CSV" disabled>Export</button>
+      <button type="button" id="nmPickedClear" disabled>Clear list</button>
+    </div>
+    <div id="nmPickedList" role="group" aria-label="Wells on my list"></div>
+    <div id="status"></div>
+    <div id="results"></div>
+
+    <div id="nmCasePick"></div>
+
+    <h3 style="display:none">Formation search</h3>
+    <div style="display:none" class="nm-search-wrap">
+      <input type="text" id="fmSearch" placeholder="Formation name or exact pool (e.g. Bone Spring, Capitan Reef)" aria-label="Search formations to filter grid and area" aria-controls="fmResults" autocomplete="off">
+      <button type="button" id="fmSearchClear" class="nm-search-clear" aria-label="Clear formation search" hidden>&times;</button>
+    </div>
+    <div style="display:none" id="fmApplied" class="nm-search-chips" role="status" hidden></div>
+    <div style="display:none" id="fmResults" class="nm-fm-results" role="region" aria-label="Formation search results"></div>
+
+    <h3>Grid</h3>
+    <div class="grid2">
+      <label class="row"><input type="radio" name="grid" value="sections" checked> Section grid</label>
+      <label class="row"><input type="radio" name="grid" value="townships"> Township grid</label>
+    </div>
+    <label class="muted">Shade by</label>
+    <select id="metric">
+      <option value="cum_oil">Cumulative oil (bbl)</option>
+      <option value="cur_oil">Current oil rate (bbl/mo, 3-mo avg)</option>
+
+
+    </select>
+    <div class="legend" style="margin-top:6px"><span id="legLo">low</span><div class="grad"></div><span id="legHi">high</span></div>
+    <div id="legMid" class="muted" style="font-size:11px;text-align:center" hidden></div>
+    <label class="muted" for="m2ColorTransitions">Color transitions</label>
+    <select id="m2ColorTransitions" autocomplete="off" title="Colors of the section / township grid and of the formation surfaces on this map. Saved for this map only. The section overlay always uses value bands on this map.">
+      <option value="8">Pronounced — 8 value bands</option>
+      <option value="0">Smooth gradient</option>
+    </select>
+    <label class="muted">Formation (grid shading + area fit)</label>
+    <select id="formation">
+      <option>All</option><optgroup label="GO-TECH summary groups"><option>Bone Spring</option><option>Wolfcamp</option>
+      <option>Delaware</option><option>Grayburg-San Andres</option>
+      <option>Glorieta-Yeso</option><option>Other</option></optgroup>
+    </select>
+    <div id="intervalNote" class="muted" role="status"></div>
+
+    <div class="area-entry">
+      <label class="row"><input id="areaAuto" type="checkbox">Auto-fit area decline</label>
+      <span>Pick a section or township on the map, or use the county option above. Oil and gas use fixed groups of wells.</span>
+    </div>
+    <h3>Layers</h3>
+    <label class="row" title="Show or hide wells, including their direction lines and bottom holes."><input type="checkbox" id="lyWells"> Wells (OCD &amp; manual, by status)</label>
+    <label style="display:none" class="row" style="margin-left:22px" title="Violet rings follow the well filters even when Wells is off. Search Long Vo, Long or Vo to add the matching wells to My wells."><input type="checkbox" id="lyLongVo" autocomplete="off"> Worked by Long Vo</label>
+    <label style="display:none" class="row" style="margin-left:44px" title="Well Status Code on the All Wells list. Worked records with no matching NMOCD well, drawn at their own surface locations."><input type="checkbox" id="lyAllWellsStatus" checked autocomplete="off"> Permit</label>
+    <div style="display:none" id="lyLongVoNote" class="muted" style="font-size:11px;margin:0 0 4px 44px"></div>
+    <details style="display:none" id="nmAutoOverlap" class="muted" style="font-size:11px;margin:0 0 4px 44px"><summary>Auto-overlap: waiting for the NMOCD wells</summary><div id="nmAutoOverlapLog" style="max-height:220px;overflow:auto;overflow-wrap:anywhere"></div></details>
+    <label class="row" style="margin-left:22px"><input type="checkbox" id="lyStartupRank" checked autocomplete="off"> Startup-rate ranking</label>
+    <label class="row" style="margin-left:22px" title="Diamonds mark bottom holes. Manual paths connect the surface, optional KOP (square), additional points (circles) and bottom hole in order. Zoom in for point names. Additional OCD bottom holes draw only while the record is open."><input type="checkbox" id="lyBottomHole" checked> Bottom hole + direction</label>
+    <label class="row" style="margin-left:22px" title="Show the direction of travel on each manual path leg when Wells and Bottom hole + direction are on."><input type="checkbox" id="lyManualArrows" autocomplete="off"> Direction arrows (manual wells)</label>
+    <button type="button" id="nmHiddenWellsRestore" class="btn" hidden style="margin:2px 0 4px 22px"></button>
+    <div id="nmWellSublayers"></div><div id="wellsLegend" style="display:none;font-size:11.5px;margin:2px 0 4px 22px"></div>
+    <label class="row" title="OCD facilities at their published coordinates"><input type="checkbox" id="lyFacilities"> Facilities (OCD)</label>
+    <label class="row"><input type="checkbox" id="lyLeases"> BLM leases</label>
+    <label class="row"><input type="checkbox" id="lyAgree"> Agreements (units / communitization)</label>
+    <label class="row"><input type="checkbox" id="lyPA"> Participating areas</label>
+    <label class="row"><input type="checkbox" id="lyROW"> Rights of way (BLM land use)</label>
+    <label class="row"><input type="checkbox" id="lyMinMat"> Mineral materials</label>
+    <label class="row"><input type="checkbox" id="lyNonEnergy"> Non-energy leasables</label>
+    <label class="row"><input type="checkbox" id="lyAcq"> Acquisitions</label>
+    <label class="row"><input type="checkbox" id="lyLPE"> LUA leases / permits / easements</label>
+    <label class="row"><input type="checkbox" id="lyMining"> Mining claims (not closed)</label>
+    <label class="row"><input type="checkbox" id="lyGeothermal"> Geothermal leases</label>
+    <label class="row"><input type="checkbox" id="lyLocatable"> Locatable plans of operations</label>
+    <label class="row" title="NM State Land Office active oil &amp; gas leases, statewide (5,845 records from the NM SLO ArcGIS service). Blue outlines with a light fill. Loads the first time it is switched on."><input type="checkbox" id="lyStateLeases"> State leases (NM SLO)</label>
+    <div id="stateLeasesNote" class="muted" style="font-size:11px;margin:0 0 4px 22px" hidden></div>
+    <label class="row" title="OCD spacing units and project areas drawn from BLM CadNSDI government lots and quarter-quarters. Loads the first time it is switched on."><input type="checkbox" id="lySpacingUnits"> Spacing units (OCD)</label>
+    <div id="spacingUnitsControls" class="muted" style="font-size:11px;margin:0 0 4px 22px" hidden>
+      <div id="spacingUnitsNote"></div>
+      <input type="search" id="spacingUnitsSearch" placeholder="Unit ID, API, or T / R / section" aria-label="Search spacing units by unit ID, API, or township, range and section" autocomplete="off" style="width:95%;margin-top:3px">
+      <div id="spacingUnitsResults"></div>
+      <div id="spacingUnitsSelection" style="margin-top:3px;overflow-wrap:anywhere"></div>
+    </div>
+    <label class="row"><input type="checkbox" id="lyCounty" checked> County boundaries</label>
+    <label class="row" title="Text labels only: section numbers (section grid) and T##S R##E township labels. Drawn above the grid fills, below well markers; clicks pass through."><input type="checkbox" id="lyPlssLabels" checked> PLSS labels (Township / Range / Section)</label>
+    <label style="display:none" class="row" title="Off hides only the filled faces of the Reference 3D geology surface layer; markers, paths and contour lines stay."><input type="checkbox" id="lyFaces" checked> Faces (Reference 3D geology + reported-top extension)</label>
+    <label style="display:none" class="row" title="Full PLSS overlay: every formation surface that is switched on (Formation search or the table below) is registered onto the real BLM sections through the schematic grid (workbench-data/schematic-grid.js, 6,778 cells, T9S–T26S, R21E–R39E) and shades each section by the surface depth, or by its source-estimated pressure (never measured), at its center. Blank where the grid has no cell or the surface does not cover the section; nothing is stretched or shifted. Clicks pass through to the map."><input type="checkbox" id="lyPlssOverlay"> Formation surfaces on PLSS sections (full overlay)</label>
+    <div style="display:none" id="nmPlssOverlayBox" hidden></div>
+    <div style="display:none" id="nmGeoPointsNote" class="muted" style="margin:0 0 6px 22px;font-size:11.5px" hidden></div>
+    <details style="display:none" id="nmRefSurfTable"><summary>Reference formation table · on / off <span class="pst-count muted"></span></summary><div id="nmRefSurfTableBody"></div></details>
+    <div class="row" id="ptSizeRow" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 6px" title="Scales both drawn marker size and click/tap hit target for all clickable point markers on the map (default 1.0x)."><label for="ptSizeRange" style="font-size:12px;flex:1 0 100%;margin:0">Point size (clickable map points)</label><button type="button" id="ptSizeDec" aria-label="Decrease point size" style="padding:1px 6px;cursor:pointer">−</button><input type="range" id="ptSizeRange" min="0.6" max="3.5" step="0.1" value="1.0" style="flex:1;min-width:70px"><button type="button" id="ptSizeInc" aria-label="Increase point size" style="padding:1px 6px;cursor:pointer">+</button><span id="ptSizeVal" style="font-size:11.5px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums">1.0×</span></div>
+    <label class="row" title="Off removes the gridded production cells; on restores them with their shading."><input type="checkbox" id="lyProduction" checked> Production (gridded cells)</label>
+    <div class="row" title="Part of the 2D map's base layer: BLM Surface Management Agency polygons for New Mexico, generalized for display. Drawn over the basemap and under every other layer. Switch each category on or off below."><b>Base layer:</b> surface ownership (BLM SMA · statewide pull Dec 31, 2026)</div>
+    <div id="mcp-own-legend" role="group" aria-label="Surface ownership categories"></div>
+
+    <details id="startupRankPanel"><summary>Startup-rate ranking</summary><div id="startupRankBody"></div></details>
+    <h3>Filters</h3>
+    <label class="muted">County</label>
+    <select id="fCounty"><option value="">All 33 counties</option><option>Bernalillo</option><option>Catron</option><option>Chaves</option><option>Cibola</option><option>Colfax</option><option>Curry</option><option>De Baca</option><option>Doña Ana</option><option>Eddy</option><option>Grant</option><option>Guadalupe</option><option>Harding</option><option>Hidalgo</option><option>Lea</option><option>Lincoln</option><option>Los Alamos</option><option>Luna</option><option>McKinley</option><option>Mora</option><option>Otero</option><option>Quay</option><option>Rio Arriba</option><option>Roosevelt</option><option>San Juan</option><option>San Miguel</option><option>Sandoval</option><option>Santa Fe</option><option>Sierra</option><option>Socorro</option><option>Taos</option><option>Torrance</option><option>Union</option><option>Valencia</option></select>
+    <button type="button" id="areaCounty" class="area-action" disabled>Select a county above to analyze it</button>
+    <label class="muted">OCD well status (selected county or statewide)</label>
+    <select id="fStatus"><option value="">Any status</option></select>
+    <label class="row"><input type="checkbox" id="fIdle"> Idle wells — no oil or gas for &gt; 3 months, excluding injection and disposal wells</label>
+    <label class="muted">Idle duration (consecutive months with no oil or gas, GO-TECH)</label>
+    <select id="fIdleBand">
+      <option value="">All idle (&gt; 3 months)</option>
+      <option value="4-6">4–6 months</option>
+      <option value="7-12">7–12 months</option>
+      <option value="13-36">13–36 months</option>
+      <option value=">36">&gt; 36 months</option>
+    </select>
+    <div class="muted">Applies to Wells and the startup-rate ranking.</div>
+    <div id="idleCount" class="muted" style="margin-top:4px"></div>
+    <label class="muted">Recently spudded (rig-activity proxy — OCD spud dates as of 2026-12-31)</label>
+    <select id="fSpud">
+      <option value="">Any spud date</option>
+      <option value="90">Last 90 days — 177 wells</option>
+      <option value="365">Last 12 months — 1,389 wells</option>
+    </select>
+    <div class="muted">Only wells spudded in the selected window qualify.</div>
+    <div id="spudCount" class="muted" style="margin-top:4px"></div>
+    <fieldset id="wellDates">
+      <legend>Well date range</legend>
+      <div class="date-choice">
+        <select id="fWellDate" aria-label="Filter wells by date" autocomplete="off">
+          <option value="spud">Spud Date</option>
+          <option value="apd">APD Approval Date</option>
+        </select>
+        <button type="button" class="nm-pick" id="clearWellDates" disabled>Clear dates</button>
+      </div>
+      <div class="grid2">
+        <label>From<input id="fWellFrom" type="date" autocomplete="off"></label>
+        <label>To<input id="fWellTo" type="date" autocomplete="off"></label>
+      </div>
+      <div id="wellDateCount" role="status">All dates. Set either or both bounds, inclusive.</div>
+      <div class="muted" id="wellDateSource" hidden></div>
+    </fieldset>
+    <label class="muted">Go to township / range</label>
+    <select id="fTwp"><option value="">Select township…</option></select>
+    <label class="muted">Section</label>
+    <select id="fSec"><option value="">Any section</option></select>
+
+    <details id="activeLayerList" open>
+      <summary>Layers on and feature lists</summary>
+      <ul id="layersOnList"></ul>
+      <label class="muted" for="layerListChoice">List features from</label>
+      <select id="layerListChoice"></select>
+      <label class="row"><input type="checkbox" id="layerListFilterOn" checked> Filter list by text</label>
+      <input type="text" id="layerListQuery" placeholder="Filter features (serial, name, API…)">
+      <button type="button" id="clearLayerListQuery" class="btn ghost" style="margin-top:4px">Clear filter</button>
+      <div class="muted" id="layerRowsCount" style="margin-top:4px"></div>
+      <div id="layerRows"></div>
+      <div class="listNav">
+        <button type="button" id="layerPrev" class="btn ghost">Previous</button>
+        <button type="button" id="layerNext" class="btn ghost">Next</button>
+      </div>
+      <button type="button" id="exportLayer" class="btn" style="margin-top:6px" disabled>Export all matches to CSV</button>
+      <div class="muted" id="listExportResult" role="status"></div>
+    </details>
+
+    <section id="nmIntegratedPanel">
+<h2>Engineering layers</h2><div class="muted" id="nmActiveEvidence" aria-live="polite">Evidence overlays off.</div>
+<div id="nmEvidenceCards"></div>
+</section>
+<h3 id="detailHeading">Detail</h3>
+    <button type="button" id="exportDetail" class="btn" disabled>Export selected feature to CSV</button>
+    <div class="muted" id="detailExportResult" role="status"></div>
+    <div id="pickBox" hidden><label class="muted" for="pickFeature">Features at this point</label><select id="pickFeature"></select></div>
+    <div id="wellSpot" hidden></div><section id="dca-box" aria-label="Decline analysis" hidden></section>
+    <div id="officialWellLinks" class="note" hidden></div>
+    <div id="gridReading" hidden></div>
+    <section id="areaPanel" aria-label="Area decline" hidden></section>
+    <div id="detail"><span class="muted">Click a grid cell, well, lease or agreement on the map — or use search — to see production, decline fit and case details here.</span></div>
+    <div id="legacyHistory" hidden><canvas id="chart" height="170" style="display:none"></canvas></div>
+
+  </div>
+  <div id="map"></div>
+  <button type="button" hidden id="nocap-display" role="switch" aria-checked="false" aria-label="No producing" aria-controls="nocap-panel">No producing</button>
+</div>
+
+<!-- core data (local .js globals — works from file://) -->
+<script src="data/counties.js"></script>
+<script>window.NMApiCounties={"30028": "Los Alamos", "30025": "Lea", "30041": "Roosevelt", "30037": "Quay", "30005": "Chaves", "30049": "Santa Fe", "30017": "Grant", "30057": "Torrance", "30061": "Valencia", "30023": "Hidalgo", "30053": "Socorro", "30043": "Sandoval", "30015": "Eddy", "30031": "McKinley", "30029": "Luna", "30019": "Guadalupe", "30033": "Mora", "30045": "San Juan", "30035": "Otero", "30003": "Catron", "30047": "San Miguel", "30013": "Do\u00f1a Ana", "30039": "Rio Arriba", "30011": "De Baca", "30027": "Lincoln", "30007": "Colfax", "30051": "Sierra", "30006": "Cibola", "30021": "Harding", "30009": "Curry", "30059": "Union", "30055": "Taos", "30001": "Bernalillo"};window.NMCountyNames=Object.values(NMApiCounties).sort();</script>
+<script src="data/sections.js"></script>
+<script src="manual-plss.js"></script>
+<script src="manual-store.js"></script>
+
+<script src="update-data/data-status.js"></script>
+
+<script src="data/townships.js"></script>
+<script src="data/grid-sections.js"></script>
+<script src="data/grid-townships.js"></script>
+<script src="production-intervals.js"></script>
+<script src="data/srp.js"></script>
+<script src="data/status-counts.js"></script>
+<script src="data/bottom-holes.js"></script>
+<script src="data/facilities.js"></script>
+<script src="bottomhole-facilities.js"></script>
+<link rel="stylesheet" href="sublayers/switches.css">
+<script src="sublayers/inventory.js"></script><script src="sublayers/switches.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const nmPrefs=window.NMMapStates.map2d;
+const nmSavedMap=nmPrefs.read("map"), nmSavedWells=nmPrefs.read("wells");
+const nmIds=values=>Array.isArray(values)?values.filter(v=>typeof v==="string"):[];
+const nmLayerControls=[...document.querySelectorAll('input[id^="ly"]:not(#lyPlssOverlay)')];
+for(const field of nmLayerControls){
+  if(typeof nmSavedMap[field.id]==="boolean")field.checked=nmSavedMap[field.id];
+  field.addEventListener("change",()=>nmPrefs.save("map",{[field.id]:field.checked}));
+}
+const nmCamera=nmSavedMap.camera;
+const nmHasCamera=nmCamera&&[nmCamera.lat,nmCamera.lng,nmCamera.zoom].every(Number.isFinite);
+let nmIntegrated=null,nmCurrentGrid=null,nmEvidenceSurfaceActive=false,nmPlssOverlayActive=false,nmLocation=null;
+const fmt = n => n==null ? "—" : Math.round(n).toLocaleString("en-US");
+const state = { grid:null, metric:null, formation:"", gridCounty:null,
+  stats:{sections: (window.NM_GRID_SECTIONS||{}).cells||{},
+         townships: (window.NM_GRID_TOWNSHIPS||{}).cells||{}},
+  series:{}, seriesLoaded:{}, wellsSummary:null, srp: window.NM_SRP||null,
+  layers:{}, centroids:{} };
+
+function loadScript(src){
+  return new Promise((res, rej)=>{
+    const s=document.createElement("script"); s.src=src;
+    s.onload=res; s.onerror=rej; document.body.appendChild(s); });
+}
+
+const map = L.map("map").setView([34.45,-106.05], 7);
+const baseStreet = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+  {attribution:"\u00A9 Esri, HERE, Garmin, OpenStreetMap contributors", maxZoom:18}).addTo(map);
+const baseSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {attribution:"Imagery \u00A9 Esri, Maxar, Earthstar Geographics", maxZoom:18});
+const nmNoBasemap=L.layerGroup();
+if(!navigator.onLine && typeof baseStreet!=="undefined"){map.removeLayer(baseStreet);nmNoBasemap.addTo(map);}
+const nmLayersControl=L.control.layers({"No basemap (offline)": nmNoBasemap, "Street map (Esri)": baseStreet, "Satellite (Esri)": baseSat}, null, {position:"topright"}).addTo(map);
+const canvasRenderer = L.canvas({padding:0.5});
+// Keep the point canvas above the grid and the PLSS labels (pane 420) and reuse it when changing well filters.
+map.createPane("nmWellsPane").style.zIndex="430";
+const wellRenderer = L.canvas({padding:0.5,pane:"nmWellsPane"});
+const nmSymbols = NMBottomHoleFacilities.mount({map,L});
+state.layers.facilities = nmSymbols.facilities;
+
+/* ---------- grid layers ---------- */
+const selectedMulti=()=>state.formation.startsWith("multi:");
+const selectedMultiList=()=>selectedMulti()?state.formation.slice(6).split("|").filter(Boolean):(state.formation==="All"?[]:[state.formation]);
+const selectedInterval=()=>state.formation.startsWith("interval:");
+function formationLabelOf(v){
+ if(v==="All")return "All formations";
+ if(String(v).startsWith("interval:")){
+  const hit=window.NMIntervals?.choices?.find(([k])=>k===v);
+  return hit?"Recovery · "+hit[1]:v;
+ }
+ return v;
+}
+function combinedMultiGridStats(list,kind){
+ const ivs=list.filter(v=>v.startsWith("interval:"));
+ const grps=list.filter(v=>!v.startsWith("interval:"));
+ if(!grps.length)return window.NMIntervals?.multiGrid(ivs,kind)||{};
+ const base=state.stats[kind]||{};
+ const ivCells=ivs.length?(window.NMIntervals?.multiGrid(ivs,kind)||{}):{};
+ const out={};
+ const keys=new Set([...Object.keys(base),...Object.keys(ivCells)]);
+ for(const k of keys){
+  let cum=0,cur=0,hasCur=false,wells=0;
+  const b=base[k];
+  if(b?.formations){
+   for(const g of grps){
+    const r=b.formations[g];
+    if(!r)continue;
+    if(Number.isFinite(r.cum_oil)&&r.cum_oil>0)cum+=r.cum_oil;
+    if(Number.isFinite(r.cur_oil)&&r.cur_oil>0){cur+=r.cur_oil;hasCur=true;}
+    if(Number.isFinite(r.wells))wells+=r.wells;
+   }
+  }
+  const ic=ivCells[k];
+  if(ic){
+   if(Number.isFinite(ic.cum_oil)&&ic.cum_oil>0)cum+=ic.cum_oil;
+   if(Number.isFinite(ic.cur_oil)&&ic.cur_oil>0){cur+=ic.cur_oil;hasCur=true;}
+   if(Number.isFinite(ic.wells))wells+=ic.wells;
+  }
+  if(cum>0||hasCur||wells>0)out[k]={cum_oil:cum,cur_oil:hasCur?cur:null,wells,currentWells:ic?.currentWells??wells};
+ }
+ return out;
+}
+function selectedGridStats(kind){
+ if(selectedMulti())return combinedMultiGridStats(selectedMultiList(),kind);
+ return selectedInterval()?window.NMIntervals?.grid(state.formation,kind)||{}:state.stats[kind]||{};
+}
+function intervalNote(){
+ const note=$("intervalNote"),name=$("formation").selectedOptions[0]?.textContent;
+ const prefix=state.grid==="townships"?"Township grid · ":"Section grid · ";
+ $("legLo").parentElement.setAttribute("aria-label",prefix+gridSourceName()+" · "+$("metric").selectedOptions[0].textContent);
+ if(!window.NMIntervals){note.textContent="Reference intervals unavailable. GO-TECH summary groups only.";return;}
+ if(selectedMulti()){
+  const labels=selectedMultiList().map(formationLabelOf);
+  note.textContent=prefix+labels.length+" formations ("+labels.join(" + ")+") · Union of selected formations across grid, area analysis, and DCA panes.";return;
+ }
+ if(!selectedInterval()){
+  note.textContent=prefix+gridSourceName()+" · "+(state.formation==="All"?"Includes mixed and Other labels.":"Summary tags may overlap. Area analysis requires a single matching tag.")+" Grid oil covers the reported summary. Phase, pool and fit dates affect the area analysis only.";return;
+ }
+ note.textContent=prefix+name+" · Exact API, county and annual pool. "+(state.metric==="cur_oil"?"Average Aug–Oct 2026 for APIs with three admitted positive months.":"Admitted GO-TECH oil, Jan 1993–Oct 2026, including partial months.")+" Blank cells lack supported oil. The area panel also offers gas. Pool and phase filters there affect the chart only.";
+}
+// Share the active row across the map, hover, selected cell, surface and export.
+function gridSourceName(){
+ if(selectedMulti()){
+  const list=selectedMultiList().map(formationLabelOf);
+  return (list.length<=2?list.join(" + "):list.length+" formations")+" · GO-TECH oil";
+ }
+ return selectedInterval()?$("formation").selectedOptions[0].textContent+" · GO-TECH oil":
+   "GO-TECH · "+(state.formation==="All"?"All formations":state.formation);
+}
+function gridSourceRow(cell){
+ return state.formation==="All"||selectedInterval()||selectedMulti()?cell:cell?.formations?.[state.formation];
+}
+function metricVal(cell){
+ const amount=gridSourceRow(cell)?.[state.metric];
+ return Number.isFinite(amount)&&amount>0?amount:null;
+}
+function gridWellCount(cell){
+ const row=gridSourceRow(cell);
+ return ((selectedInterval()||selectedMulti())&&state.metric==="cur_oil"?row?.currentWells:row?.wells)??null;
+}
+function gridNumber(n){return n.toLocaleString("en-US",{maximumFractionDigits:state.metric==="cur_oil"?2:0});}
+function gridReading(kind,key,properties){
+ const p=properties||{},current=state.metric==="cur_oil",county=$("fCounty").value;
+ const reason=p.grid_binding_status||(county&&county!==p.county?"Outside the county filter.":"");
+ const cell=reason?null:selectedGridStats(kind)[key],value=metricVal(cell),wells=gridWellCount(cell);
+ const source=gridSourceName(),unit=current?"bbl/month":"bbl";
+ const measure=current?"oil · 3-month average":"cumulative oil";
+ const label=reason||(value===null?"No supported positive "+measure+" · unshaded":gridNumber(value)+" "+unit+" "+measure);
+ const plural=wells===1?"":"s";
+ const count=wells==null?"":fmt(wells)+(selectedInterval()?(current?" three-month oil reporter":" oil reporter")+plural:
+    state.formation==="All"?" indexed well"+plural:" well"+plural+" with this tag");
+ return {source,value,wells,unit,measure,label,count,reason};
+}
+function updateGridReading(){
+ const host=$("gridReading"),s=selectedForCsv;
+ host.replaceChildren();host.hidden=true;
+ if(s?.kind!=="grid"||s.raw)return;
+ const p=s.feature?.properties||nmCurrentGrid?.properties;
+ if(!p||p.key!==s.key)return;
+ const v=gridReading(s.grid,s.key,p);
+ const line=(t,txt)=>{const n=document.createElement(t);n.textContent=txt;host.append(n);};
+ line("span","Grid shading · "+s.key+" · "+v.source);
+ line("strong",v.label);
+ if(v.count)line("small",v.count+" · Area analysis screens reporters separately.");
+ host.hidden=false;
+}
+function ramp(t){
+  const stops=[[247,251,255],[198,219,239],[107,174,214],[33,113,181],[8,48,107]];
+  t=Math.max(0,Math.min(1,t))*(stops.length-1);
+  const i=Math.floor(t), f=t-i, a=stops[i], b=stops[Math.min(i+1,stops.length-1)];
+  return `rgb(${a.map((c,k)=>Math.round(c+(b[k]-c)*f)).join(",")})`;
+}
+// Value bands of the 2D map. No colors live here: a position (0-1) on a layer's existing scale moves to the center of
+// its band, one of 8 equal-width steps, and the layer's own ramp supplies the color there.
+const NMMap2DBands=window.NMMap2DBands=Object.freeze({COUNT:8,
+  on:()=>window.NMMapStates.map2d.get().colorBands===8,
+  index:t=>Math.max(0,Math.min(7,Math.floor(8*t))),
+  center:i=>(i+.5)/8,
+  gradient:colorAt=>"linear-gradient(90deg,"+Array.from({length:8},(_,i)=>colorAt((i+.5)/8)+" "+i*12.5+"% "+(i+1)*12.5+"%").join(",")+")"});
+const gridColor=t=>ramp(NMMap2DBands.on()?NMMap2DBands.center(NMMap2DBands.index(t)):t);
+function colorScale(vals){
+  const v = vals.filter(x=>x!=null && x>0);
+  if(!v.length) return ()=> "#eee";
+  if(state.metric==="Di"){ const lo=Math.min(...v), hi=Math.max(...v);
+    return x=>{ if(x==null) return "#e8e2d4"; return gridColor((x-lo)/Math.max(hi-lo,1e-9)); }; }
+  const lo = Math.log1p(Math.min(...v)), hi = Math.log1p(Math.max(...v));
+  return x=>{ if(x==null||x<=0) return "#e8e2d4"; return gridColor((Math.log1p(x)-lo)/Math.max(hi-lo,1e-9)); };
+}
+// Grid cells touched by a formation surface that is drawn now. Their fill is left clear: a tint over the surface would
+// shift its colors away from its legend. null = no surface drawn.
+const NM_COVER_STEP=0.005,nmCoverCache=new WeakMap();
+function surfaceCover(){
+  if(!nmPlssOverlayActive&&!(nmEvidenceSurfaceActive&&$("lyFaces").checked))return null;
+  const sets=(window.NMReferenceFaces?.getState().meshes||[]).map(m=>{
+    let s=nmCoverCache.get(m);if(s)return s;
+    s=new Set();nmCoverCache.set(m,s);
+    for(const t of m.triangles){
+      const p=t.map(i=>m.points[i]),x=p.map(q=>q[0]),y=p.map(q=>q[1]);
+      const x1=Math.floor(Math.max(...x)/NM_COVER_STEP),y1=Math.floor(Math.max(...y)/NM_COVER_STEP);
+      for(let i=Math.floor(Math.min(...x)/NM_COVER_STEP);i<=x1;i++)for(let j=Math.floor(Math.min(...y)/NM_COVER_STEP);j<=y1;j++)s.add(i+","+j);
+    }
+    return s;
+  });
+  return l=>{
+    const b=l.getBounds(),x1=Math.floor(b.getEast()/NM_COVER_STEP),y1=Math.floor(b.getNorth()/NM_COVER_STEP);
+    for(let i=Math.floor(b.getWest()/NM_COVER_STEP);i<=x1;i++)for(let j=Math.floor(b.getSouth()/NM_COVER_STEP);j<=y1;j++)
+      if(sets.some(s=>s.has(i+","+j)))return true;
+    return false;
+  };
+}
+let nmPreviousGridZoom=map.getZoom();map.on("zoomend",()=>{const z=map.getZoom();if((z<10)!==(nmPreviousGridZoom<10)&&state.grid==="sections")styleGrid();nmPreviousGridZoom=z;});
+function styleGrid(){
+  updateGridReading();
+  const layer = state.layers[state.grid]; if(!layer) return;
+  const stats = selectedGridStats(state.grid);
+  const vals = [];
+  layer.eachLayer(l=>{
+    const p=l.feature.properties;
+    if(!p.grid_binding_status&&(!$("fCounty").value||p.county===$("fCounty").value))vals.push(metricVal(stats[p.key]));
+  });
+  const scale = colorScale(vals);
+  const pos = vals.filter(x=>x!=null&&x>0);
+  $("legLo").textContent = pos.length? gridNumber(Math.min(...pos)) : "—";
+  $("legHi").textContent = pos.length? gridNumber(Math.max(...pos)) : "—";
+  const banded=NMMap2DBands.on(),mid=$("legMid");
+  $("legHi").previousElementSibling.style.background=banded?NMMap2DBands.gradient(ramp):"";
+  mid.hidden=!banded||!pos.length;
+  if(!mid.hidden){
+    const a=Math.min(...pos),b=Math.max(...pos),linear=state.metric==="Di";
+    mid.textContent="Mid "+gridNumber(linear?(a+b)/2:Math.expm1((Math.log1p(a)+Math.log1p(b))/2))+(linear?"":" (log scale)");
+  }
+  const covered=surfaceCover();
+  layer.eachLayer(l=>{
+    const cell = l.feature.properties.grid_binding_status?null:stats[l.feature.properties.key];
+    let show = true;
+    if($("fCounty").value && l.feature.properties.county !== $("fCounty").value) show=false;
+    const v = show ? metricVal(cell) : null;
+    l.setStyle({weight: state.grid==="sections"?(map.getZoom()<10?0:0.4):1, color:"#8a8272",
+      fillColor: scale(v), fillOpacity:covered?.(l) ? 0 : (nmEvidenceSurfaceActive||nmPlssOverlayActive) ? (v==null?0.02:0.14) : (v==null?0.06:0.72)});
+  });
+}
+function nmTownshipGeometry(geo){
+  if(!geo || !Array.isArray(geo.features)) return geo;
+  return {...geo,features:geo.features.map(f=>{
+    const p=f.properties||{};
+    if(p.key!=="T21S R25E" || !["NM230210S0250E0","NM230210S0260E0"].includes(p.plssid))return f;
+    return {...f,properties:{...p,key:p.plssid==="NM230210S0260E0"?"T21S R26E":"T21S R25E",
+      source_key:p.key,grid_binding_status:"Geometry keyed by PLSS ID; production statistics withheld pending join verification."}};
+  })};
+}
+
+function buildGrid(name){
+  const geo = name==="sections"? window.NM_SECTIONS : nmTownshipGeometry(window.NM_TOWNSHIPS);
+  const layer = L.geoJSON(geo, {renderer:canvasRenderer,
+    style:{weight:0.5,color:"#8a8272",fillOpacity:0.1},
+    onEachFeature:(f,l)=>{
+      const rings = f.geometry.type==="Polygon" ? f.geometry.coordinates
+        : f.geometry.coordinates.flat();
+      let x=0,y=0,n=0;
+      rings.forEach(r=> r.forEach(p=>{x+=p[0];y+=p[1];n++;}));
+      state.centroids[f.properties.key]=[y/n, x/n];
+    }});
+  state.layers[name]=layer;
+  return layer;
+}
+async function ensureSeries(name){
+  if(state.seriesLoaded[name]) return state.seriesLoaded[name];
+  return state.seriesLoaded[name]=(async()=>{
+  try{ await loadScript(`data/series-${name}.js`);
+    const s = name==="sections"? window.NM_SERIES_SECTIONS : window.NM_SERIES_TOWNSHIPS;
+    state.series[name]=s.series; state["axis_"+name]=s.axis_start;
+  }catch(e){ state.series[name]={}; delete state.seriesLoaded[name]; }
+  })();
+}
+
+/* ---------- detail selection bookkeeping ---------- */
+let detailVersion=0;
+let nmDca=null,nmArea=null;
+function officialWellSelection(sel){window.LeaEddyOfficialWellLinks?.render($("officialWellLinks"),sel);}
+let rankingDetail=false,legacyView=null;
+function beginDetail(fromEvidence=false,fromRank=false){
+  $("gridReading").hidden=true;$("gridReading").replaceChildren();
+  rankingDetail=fromRank;
+  window.NMLeasePickUI?.clearHighlight();
+  if(!fromRank)window.NMStartupRankLayer?.clearSelection();
+  $("wellSpot").replaceChildren();$("wellSpot").hidden=true;
+  legacyView?.destroy();legacyView=null;chart=null;
+  $("legacyHistory").hidden=true;
+  nmArea?.clear();
+  nmDca?.clear();
+  officialWellSelection(null);
+  nmLocation?.clear(); nmSymbols.openWell(null,"side"); if(!fromEvidence)nmIntegrated?.clearOwner();
+  $("chart").style.display="none";
+  return ++detailVersion;
+}
+function revealDetail(){
+  const h=$("detailHeading"); if(h) h.scrollIntoView({block:"start", inline:"nearest"});
+}
+
+/* ---------- detail panel ---------- */
+let chart=null;
+function drawChart(labels,actual){
+  $("legacyHistory").hidden=false;
+  legacyView=NMHistoryChart.mount($("legacyHistory"),{title:selectedForCsv.key+" · All formations · Legacy oil",phase:"oil",
+    rows:labels.map((month,i)=>({month,volume:actual[i]})),legacy:true,canvas:$("chart")});
+  chart=legacyView.chart;
+}
+function monthLabels(start, n){
+  let [y,m]=start.split("-").map(Number); const out=[];
+  for(let i=0;i<n;i++){ out.push(`${y}-${String(m).padStart(2,"0")}`);
+    m++; if(m>12){m=1;y++;} } return out;
+}
+async function showCell(gridName,key,fly=true,restoring=null){
+  // A map click and a jump from the menus describe the same PLSS selection.
+  const part=gridName==="sections"?sectionByKey.get(key):{township:key,section:""};
+  if(!part||!townshipKeys.has(part.township))return;
+  setGridMenus(part.township,part.section);
+  const reveal=()=>{if(!restoring)revealDetail();};
+  nmCurrentGrid=null;
+  state.layers[gridName]?.eachLayer(l=>{if(l.feature?.properties?.key===key)nmCurrentGrid=l.feature;});
+  nmIntegrated?.gridSummary(nmCurrentGrid);
+  if(restoring&&nmCurrentGrid&&!nmHasCamera){
+    map.stop().fitBounds(L.geoJSON(nmCurrentGrid).getBounds(),{animate:false,maxZoom:gridName==="sections"?13:11});
+  }
+  if(nmCurrentGrid?.properties?.grid_binding_status){beginDetail();const p=nmCurrentGrid.properties;chooseExport({kind:"grid",grid:gridName,key,feature:nmCurrentGrid,raw:{layer:"grid",grid_key:key,plssid:p.plssid,original_label:p.source_key,location_note:p.grid_binding_status,geometry_geojson:nmCurrentGrid.geometry}});$("detail").textContent=key+" | "+p.plssid+" | "+p.grid_binding_status;rememberGrid();if(fly)map.fitBounds(L.geoJSON(nmCurrentGrid).getBounds(),{maxZoom:11,animate:false});reveal();return;}
+  const version=beginDetail();
+  chooseExport({kind:"grid", grid:gridName, key});
+  nmArea?.select(gridName,key,restoring?.settings);
+  rememberGrid();
+  const cell = (state.stats[gridName]||{})[key];
+  const c = state.centroids[key];
+  if(c && fly) map.flyTo(c, gridName==="sections"?12:10);
+  let html = '<div class="grid-comparison">Whole-cell comparison · '+key+' · All formations</div>';
+  if(!cell){ $("detail").innerHTML=html+"<span class='muted'>No indexed grid totals for this key.</span>"; reveal(); return; }
+  html += `<div class="muted">GO-TECH legacy totals and chart stay on All formations when the grid filter changes. Gaps have unknown reporting status. Area fits use separate monthly records.</div><table>
+    <tr><td>County</td><td>${cell.county}</td></tr>
+    <tr><td>Wells (distinct APIs)</td><td>${fmt(cell.wells)}</td></tr>
+    ${cell.reportedBins?"<tr><td>Current reporters</td><td>"+fmt(cell.currentWells)+" of "+fmt(cell.wells)+" wells</td></tr>":""}
+    <tr><td>Cumulative oil</td><td>${fmt(cell.cum_oil)} bbl</td></tr>
+    <tr><td>Cumulative gas</td><td>${fmt(cell.cum_gas)} Mcf</td></tr>
+    <tr><td>Current oil rate</td><td>${cell.cur_oil==null?"CHECK · rate unavailable":fmt(cell.cur_oil)+" bbl/mo (3-mo avg)"}</td></tr>
+    <tr><td>Current gas rate</td><td>${cell.cur_gas==null?"CHECK · rate unavailable":fmt(cell.cur_gas)+" Mcf/mo"}</td></tr>
+    <tr><td>Production span</td><td>${cell.first_ym} → ${cell.last_ym}</td></tr></table>`;
+  if(cell.formations){
+    html += `<b>${cell.reportedBins?"Single-pool summaries":"GO-TECH summary groups"}</b><br><span class="muted">Well counts may overlap.</span><br>` + Object.entries(cell.formations)
+      .sort((a,b)=>b[1].cum_oil-a[1].cum_oil)
+      .map(([k,v])=>`<span class="chip">${k}: ${fmt(v.cum_oil)} bbl · ${fmt(v.wells)} wells</span>`).join("");
+  }
+  $("detail").innerHTML=html;
+  await ensureSeries(gridName);
+  if(version!==detailVersion) return;
+  const s = (state.series[gridName]||{})[key];
+  if(s && s.oil){
+    const labels = monthLabels(state["axis_"+gridName], s.oil.length);
+    // Plot only the older bundled sum bins through the latest complete reporting month.
+    // Old zeros lack source presence provenance: omit them rather than claim numeric zero.
+    const n=labels.findIndex(x=>x>"2026-10"), length=n<0?labels.length:n;
+    drawChart(labels.slice(0,length),s.oil.slice(0,length).map(v=>v>0?v:null));
+  } else $("chart").style.display="none";
+  reveal();
+}
+
+/* ---------- case (lease/agreement) popups + SRP ---------- */
+function srpHTML(nr){
+  if(!nr) return "";
+  if(state.srp?.landing && String(nr).trim()){
+    const srpUrl = "https://reports.blm.gov/iReport/MLRS/122/?sn=" + encodeURIComponent('"' + String(nr).trim() + '"');
+    return `<tr><td>Serial Register Page</td><td><a class="srp" href="${srpUrl}" target="_blank" rel="noopener">Open BLM SRP for ${nr} \u2197</a><br>
+    <span class="muted">Opens the Serial Register Page for this serial directly (BLM Report 122). If BLM shows its system notice, accept it once and the page follows.</span></td></tr>`;
+  }
+  return `<tr><td>Serial Register Page</td><td><span class="muted">SRP route not mapped for this serial in the MLRS extract.</span></td></tr>`;
+}
+function casePopup(p){
+  const rows = [["Serial (CSE_NR)", p.nr],["Name", p.name],
+    ["Lessee", "not in the bundled MLRS extract"],["Product", p.prod],["Commodity", p.cmmdty],
+    ["Case type", p.type],["Disposition / status", p.disp],
+    ["Effective", p.eff],[/^(2999|3999)/.test(p.exp) ? "MLRS placeholder" : "MLRS end date", p.exp],
+    ["Recorded acres", p.acres!=null? fmt(p.acres):null],
+    ["Formation", p.frmtn],["Producing", p.prdcng]]
+    .filter(r=>r[1]!=null && r[1]!=="")
+    .map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  return `<table>${rows}${srpHTML(p.nr)}</table>`;
+}
+// One request per case file, shared by the map layers, the click panel and the lease search. Reading a file twice
+// would leave the two holding different feature objects for the same record.
+const nmCaseLoads=new Map();
+function nmLoadCaseFile(src){
+  if(!nmCaseLoads.has(src))nmCaseLoads.set(src,loadScript(src).catch(e=>{nmCaseLoads.delete(src);throw e;}));
+  return nmCaseLoads.get(src);
+}
+/* Agreement kind sublayers (Long, Dec 28, 2026): the agreements layer splits by
+   kind, derived from the MLRS product string each record already carries. */
+function nmAgreementKind(p){
+  const prod=String(p?.prod||"");
+  if(prod.includes("COMMUNITIZATION"))return "Communitization agreements";
+  if(prod.includes("UNIT AGREEMENT"))return "Unit agreements";
+  return "Other agreements";
+}
+/* Agreement kind colors (Long, Dec 28, 2026): units and communitization
+   agreements draw in different colors. Keep in step with kindColors in
+   sublayers/switches.js, which paints the matching panel pins. */
+const NM_AGREEMENT_KIND_COLORS={"Unit agreements":"#2166ac","Communitization agreements":"#d95f02","Other agreements":"#636363"};
+const nmCaseVisible=(slot,p)=>NMSublayers.choice(slot,p?.disp)&&(slot!=="agreements"||NMSublayers.choice("agkind",nmAgreementKind(p)));
+async function loadCaseLayer(globalName, file, color, slot){
+  if(!window[globalName]) await nmLoadCaseFile(`data/${file}`);
+  return L.geoJSON(window[globalName], {renderer:canvasRenderer,
+    filter:f=>!["leases","agreements"].includes(slot)||nmCaseVisible(slot,f.properties),
+    style:slot==="agreements"
+      ? f=>{const c=NM_AGREEMENT_KIND_COLORS[nmAgreementKind(f.properties)]||color;return {weight:0.7,color:c,fillColor:c,fillOpacity:0.25};}
+      : {weight:0.7, color, fillColor:color, fillOpacity:0.25},
+    interactive:false});
+}
+
+/* ---------- wells layer (OCD coords, colored by status) ---------- */
+
+const SPUD_ASOF = "2026-12-31";
+function spudCutoff(days){ const d=new Date(SPUD_ASOF+"T00:00:00Z");
+  d.setUTCDate(d.getUTCDate()-Number(days)); return d.toISOString().slice(0,10); }
+const DIR_LABEL = {V:"Vertical", H:"Horizontal", D:"Directional"};
+function drillRows(p){
+  if(!p) return "";
+  const spud = p[9] ? p[9] : (p[10] ? String(p[10]) : "not recorded");
+  return `<tr><td>Spud date (OCD)</td><td>${spud}</td></tr>
+    <tr><td>Measured depth (OCD)</td><td>${p[11]!=null? fmt(p[11])+" ft":"not recorded"}</td></tr>
+    <tr><td>True vertical depth (OCD)</td><td>${p[12]!=null? fmt(p[12])+" ft":"not recorded"}</td></tr>
+    <tr><td>Directional (OCD)</td><td>${p[13]? (DIR_LABEL[p[13]]||p[13])+" ("+p[13]+")" : "not recorded"}</td></tr>`;
+}
+const STATUS_COLORS = {
+  "Active": "#1a9850",
+  "New": "#2b7bbb",
+  "Temporary Abandonment": "#e08214",
+  "Temporary Abandonment (expired)": "#b35806",
+  "Plugged (site released)": "#8c8c8c",
+  "Plugged (not released)": "#542788",
+  "Zone Plugged (permanent)": "#4d4d4d",
+  "Zone Plugged (temporary)": "#4d4d4d",
+  "Cancelled": "#c9c9c9",
+  "Never Drilled": "#e5e5e5",
+  "Dry Hole": "#000000",
+  "Reclamation Fund Approved": "#a65628",
+  "Reclamation Fund Pending": "#a65628"
+};
+const statusColor = s => STATUS_COLORS[s] || "#b3541e";
+function wellsLegendHTML(){
+  return [].map(([s,c])=>
+    `<span style="display:inline-block;margin:1px 6px 1px 0"><span class="dot" style="background:${c}"></span>${s}</span>`).join("")
+    + `<br><span class="muted">Black ring = injection / salt-water-disposal type. OCD status is the official record; the Detail panel also shows the last production month reported to GO-TECH, so an “Active” well with no recent production reads as such. Note: OCD pool/formation text is blank on ~12,300 wells (5,442 Lea, 6,829 Eddy), so formation views are built from GO-TECH pool records, not the OCD pool field.</span>`;
+}
+let wellsLayer=null, wellsPts=null, wellsByApi=null, nmWellGeneration=0;
+// The two sets use the OCD API as printed on the point. Null means unrestricted.
+const nmHiddenWells=new Set(nmIds(nmSavedWells.hidden)), nmWellMarkers=new Map();
+let nmIsolateApis=null, nmListedWells=[], nmMatchTimer;
+// Wells gathered from Well Search. "Show only my wells" isolates this same Set, so later picks follow.
+const nmPickedWells=new Set(nmIds(nmSavedWells.picked));
+const nmPickedListeners=new Set();
+// A live pick list uses Set identity. Matching is recomputed from the current
+// search, while single-well isolation has an explicit API even with Wells off.
+if(nmSavedWells.mode==="picked"&&nmPickedWells.size)nmIsolateApis=nmPickedWells;
+if(nmSavedWells.mode==="matching"){$("nmMatchWells").checked=true;nmIsolateApis=new Set();}
+if(nmSavedWells.mode==="only"&&nmIds(nmSavedWells.only).length)nmIsolateApis=new Set(nmSavedWells.only);
+// The list's Open / Close choice. Undefined until the button is used: the list is then open.
+let nmPickedOpen=typeof nmSavedWells.listOpen==="boolean"?nmSavedWells.listOpen:undefined;
+function nmSaveWells(){
+  const mode=$("nmMatchWells").checked?"matching":nmIsolateApis===nmPickedWells?"picked":nmIsolateApis?"only":"all";
+  nmPrefs.save("wells",{mode,only:mode==="only"?[...nmIsolateApis]:[],hidden:[...nmHiddenWells],picked:[...nmPickedWells],listOpen:nmPickedOpen});
+}
+function nmPaintPick(button){
+  const on=nmPickedWells.has(button.dataset.wellPick);
+  button.textContent=on?"Remove":"Add";
+  button.classList.toggle("is-picked",on);
+  button.setAttribute("aria-label",(on?"Remove ":"Add ")+button.dataset.wellPick+(on?" from":" to")+" my wells");
+}
+function nmSyncPicked(){
+  $("nmPickedCount").textContent="My wells ("+fmt(nmPickedWells.size)+")";
+  $("nmPickedOnly").checked=nmIsolateApis===nmPickedWells;
+  for(const id of ["nmPickedOnly","nmPickedClear","nmPickedToggle","nmPickedExport"])$(id).disabled=!nmPickedWells.size;
+  for(const button of document.querySelectorAll("button[data-well-pick]"))nmPaintPick(button);
+  window.NMLongVo?.paintRow();
+  for(const fn of nmPickedListeners)fn();
+  nmRenderPicked();
+}
+// One row per picked well, whatever the search text, the show-only switch or the Wells layer say.
+const nmPickedRows=new Map(); // API -> its row; a row is rebuilt only when its record state changes
+let nmPickedError=false;
+function nmRenderPicked(){
+  const host=$("nmPickedList"),toggle=$("nmPickedToggle"),open=nmPickedOpen!==false;
+  host.hidden=!open;
+  toggle.textContent=open?"Close":"Open";
+  toggle.setAttribute("aria-label",(open?"Close":"Open")+" the list of my wells");
+  toggle.setAttribute("aria-expanded",String(open));
+  for(const [api,row] of nmPickedRows)if(!nmPickedWells.has(api)){row.remove();nmPickedRows.delete(api);}
+  const status=wellsPts?"ready":nmPickedError?"error":"loading";
+  for(const api of nmPickedWells){
+    const old=nmPickedRows.get(api);
+    const blocked=status==="ready"&&!!nmDateRange&&!nmPassesWellDate(wellsByApi[api.replace(/-/g,"")]);
+    if(old?.dataset.state===status){
+      if(status==="ready"&&old.firstChild.disabled!==blocked)old.firstChild.disabled=blocked;
+      continue;
+    }
+    const row=nmPickedRow(api,status);
+    if(blocked)row.firstChild.disabled=true;
+    if(old)old.replaceWith(row);else host.append(row);
+    nmPickedRows.set(api,row);
+  }
+  // ensureWellsPts draws the rows again once the points are in.
+  if(status==="loading"&&nmPickedWells.size)ensureWellsPts().catch(()=>{nmPickedError=true;nmRenderPicked();});
+}
+function nmPickedRow(api,status){
+  const id=api.replace(/-/g,""),p=status==="ready"?wellsByApi[id]:null;
+  const row=document.createElement("div"),open=document.createElement("button"),x=document.createElement("button");
+  row.className="nm-picked-row";row.dataset.state=status;row.dataset.pickedApi=api;
+  open.type=x.type="button";open.className="res";
+  const line=(tag,text)=>{const n=document.createElement(tag);if(tag==="span")n.className="muted";n.textContent=text;open.append(n);};
+  line("b",p?p[3]||"OCD well":"API "+api);
+  if(p){
+    line("span",p.manual?NMManualWells.label(p.manual):"API "+api);
+    line("span","Operator: "+(opNote(p[6],opRecorded(p))||"—"));
+    open.onclick=()=>nmOpenPickedWell(p);
+  }else if(status==="ready"){
+    line("span","Not found in the current OCD well file");
+    open.onclick=()=>{clearPick();showWell(id);};
+  }else if(status==="error"){
+    line("span","Record could not load. Click to retry.");
+    open.onclick=()=>{nmPickedError=false;nmRenderPicked();};
+  }else{line("span","Loading record…");open.disabled=true;}
+  x.className="nm-pick nm-picked-x";x.textContent="×";x.title="Remove from this list";
+  x.setAttribute("aria-label","Remove "+api+" from my wells");
+  x.onclick=()=>{
+    const at=[...nmPickedWells].indexOf(api);
+    nmPickedWells.delete(api);nmPickedChanged();
+    const left=$("nmPickedList").querySelectorAll(".nm-picked-x");
+    (left[Math.min(at,left.length-1)]||$("q")).focus({preventScroll:true});
+  };
+  row.append(open,x);
+  return row;
+}
+// A list row opens the well's record, centers the map on its surface point and opens the click panel there.
+async function nmOpenPickedWell(p){
+  if(!nmPassesWellDate(p))return;
+  if(p.manual)return NMManualUI.open(p);
+  const id=p[2].replace(/-/g,""),center=()=>map.setView([p[1],p[0]],14,{animate:false});
+  clearPick();center();
+  // Several OCD points can share one API: showWell then offers the choice.
+  const shared=duplicateOfficialAPIs.has(id);
+  await showWell(id,false,null,shared?null:p);
+  // showWell fits a horizontal well to its whole path. Skipped when another record opened meanwhile.
+  if(shared?selectedForCsv:selectedForCsv?.point!==p)return;
+  center();
+  // The same call as a click on the well's marker (nmZoomToMarker). Last, because it reads the final map position.
+  const latlng=L.latLng(p[1],p[0]);
+  window.NMClickPanelUI?.open({latlng,layerPoint:map.latLngToLayerPoint(latlng)});
+}
+async function nmExportPicked(){
+  try{await ensureWellsPts();}
+  catch(error){$("status").textContent="My wells not exported: the well file could not load. Try again.";return;}
+  const rows=[...nmPickedWells].map(api=>{
+    const p=wellsByApi[api.replace(/-/g,"")]||[];
+    return {"API":p.manual?p.manual.api:api,"Well name":p[3],"Operator (consolidated)":p[6],"Operator (recorded)":opRecorded(p)||p[6],
+      "County":p[7],"Status":p.manual?"MANUAL · "+NMManualWells.shownStatus(p):p[5],"Latitude":p[1],"Longitude":p[0]};
+  });
+  if(rows.length)downloadCsv(rows,"new-mexico-my-wells.csv");
+}
+function nmPickedChanged(added){
+  // Adding to My wells turns "Show only my wells" on: the map then shows only
+  // the listed wells until the toggle is flipped off or the list empties.
+  if(added&&nmPickedWells.size){
+    nmIsolateApis=nmPickedWells;
+    // The filtered wells must actually render: if the Wells layer is
+    // off, switch it on (its own saved switch follows via nmSaveWells
+    // and the refresh below calls toggleWells).
+    if(!$("lyWells").checked)$("lyWells").checked=true;
+  }
+  nmSaveWells();
+  if(nmIsolateApis!==nmPickedWells)nmSyncPicked();
+  else if(nmPickedWells.size)nmRefreshWellDisplay();
+  else nmSetIsolation(null); // An emptied list no longer restricts the map.
+}
+function nmPickButton(p){
+  const button=document.createElement("button");
+  button.type="button";button.className="nm-pick";button.dataset.wellPick=p[2];
+  button.onclick=e=>{
+    e.stopPropagation();
+    if(!nmLayerOn("lyWells")||!nmPassesWellDate(p))return;
+    const added=!nmPickedWells.delete(p[2]);
+    if(added)nmPickedWells.add(p[2]);
+    nmPickedChanged(added);
+  };
+  nmPaintPick(button);
+  return button;
+}
+// Search the full inventory; the result list stops at 40 rows.
+function nmPickAllMatching(q){
+  if(!nmLayerOn("lyWells"))return;
+  for(const p of wellsPts)if(p[2]&&nmWellVisible(p)&&nmMatchesWellText(p,q,p[2].replace(/-/g,"")))nmPickedWells.add(p[2]);
+  nmPickedChanged(true);
+}
+// The inverse of Add all matching: wells that do not match this search stay on the list.
+function nmRemoveAllMatching(q){
+  if(!nmLayerOn("lyWells"))return;
+  const before=nmPickedWells.size;
+  for(const p of wellsPts)if(p[2]&&nmWellVisible(p)&&nmMatchesWellText(p,q,p[2].replace(/-/g,"")))nmPickedWells.delete(p[2]);
+  if(nmPickedWells.size!==before)nmPickedChanged(false);
+}
+function nmSyncHiddenWells(){
+  const b=$("nmHiddenWellsRestore");
+  b.hidden=!nmHiddenWells.size;
+  b.textContent="Hidden wells ("+nmHiddenWells.size+") - restore all";
+  for(const box of document.querySelectorAll("input[data-well-toggle]")){
+    box.checked=!nmHiddenWells.has(box.dataset.wellToggle);
+  }
+  for(const button of document.querySelectorAll("button[data-well-hide]")){
+    button.textContent=nmHiddenWells.has(button.dataset.wellHide)?"Show this well":"Hide this well";
+  }
+}
+function nmSyncIsolation(count){
+  $("nmWellIsolation").hidden=nmIsolateApis===null;
+  $("nmIsolateCount").textContent="Showing only - "+fmt(count)+" "+(count===1?"well":"wells");
+}
+function nmRefreshWellDisplay(){
+  nmSaveWells();
+  clearPick();stopHover();
+  nmSyncHiddenWells();
+  nmSyncPicked();
+  if($("lyWells").checked)toggleWells(true);
+  else nmSyncIsolation(0);
+  nmNotifyWellFilters();
+}
+function nmSetWellHidden(api,hidden){
+  if(hidden)nmHiddenWells.add(api);
+  else nmHiddenWells.delete(api);
+  nmRefreshWellDisplay();
+}
+function nmSetIsolation(apis,matching=false){
+  $("nmMatchWells").checked=matching;
+  nmIsolateApis=apis;
+  nmRefreshWellDisplay();
+}
+$("nmHiddenWellsRestore").onclick=()=>{nmHiddenWells.clear();nmRefreshWellDisplay();};
+$("nmMatchWells").onchange=e=>nmSetIsolation(e.target.checked?new Set():null,e.target.checked);
+$("nmShowAllWells").onclick=()=>nmSetIsolation(null);
+$("nmPickedOnly").onchange=e=>nmSetIsolation(e.target.checked?nmPickedWells:null);
+$("nmPickedToggle").onclick=()=>{nmPickedOpen=nmPickedOpen===false;nmSaveWells();nmRenderPicked();};
+$("nmPickedExport").onclick=nmExportPicked;
+$("nmPickedClear").onclick=()=>{nmPickedWells.clear();nmPickedChanged();};
+function nmQueueWellMatch(delay=0){
+  if(!$("nmMatchWells").checked||!$("lyWells").checked)return;
+  clearTimeout(nmMatchTimer);
+  nmMatchTimer=setTimeout(nmRefreshWellDisplay,delay);
+}
+$("q").addEventListener("input",()=>nmQueueWellMatch(180));
+// Clear assigns q.value directly. Read it after the search handler finishes.
+$("qClear").addEventListener("click",()=>nmQueueWellMatch());
+$("formation").addEventListener("gridformation",()=>nmQueueWellMatch());
+function nmWellActions(host,p){
+  const api=p[2],actions=document.createElement("div");
+  actions.className="nm-well-actions";
+  const hide=document.createElement("button"),only=document.createElement("button");
+  hide.type=only.type="button";
+  hide.dataset.wellHide=api;
+  hide.textContent=nmHiddenWells.has(api)?"Show this well":"Hide this well";
+  hide.onclick=()=>nmSetWellHidden(api,!nmHiddenWells.has(api));
+  only.textContent="Show only this well";
+  only.onclick=()=>nmSetIsolation(new Set([api]));
+  actions.append(hide,only);host.append(actions);
+}
+function nmWellListRow(p,button){
+  const row=document.createElement("div"),label=document.createElement("label"),box=document.createElement("input");
+  row.className="nm-well-row";
+  box.type="checkbox";box.dataset.wellToggle=p[2];box.checked=!nmHiddenWells.has(p[2]);
+  box.setAttribute("aria-label","Show well "+p[2]+" "+(p[3]||""));
+  label.title="Show or hide this well within the current map filters";
+  box.onchange=()=>nmSetWellHidden(p[2],!box.checked);
+  label.append(box);row.append(label,button);
+  return row;
+}
+function nmWellVisible(p){
+  return $("lyWells").checked&&nmWellMarkers.has(p)&&nmPassesWellDate(p);
+}
+function nmWellHiddenReason(p){
+  if(!$("lyWells").checked)return "The Wells layer is off. Turn Wells on to see this marker.";
+  if(nmHiddenWells.has(p[2]))return "This well is switched off in the well list. Use 'Hidden wells - restore all' to show it.";
+  if(nmIsolateApis!==null&&!nmIsolateApis.has(p[2]))return "The map is showing only a selected set of wells. Clear the well-list isolation ('Show only my wells' / matching wells) to show this marker.";
+  const county=$("fCounty").value,status=$("fStatus").value,spud=$("fSpud").value;
+  if(county&&p[7]!==county)return `The County filter is set to ${county}, and this well is in ${p[7]||"an unrecorded county"}.`;
+  if(status&&p[5]!==status)return `The Status filter is set to '${status}', and this well's status is '${p[5]}'.`;
+  if(!NMSublayers.choice("status",p[5]))return `The OCD well status filter has '${p[5]}' switched off. Switch it back on under the Wells filters to show this marker.`;
+  if($("fIdle").checked&&!idleMap?.[String(p[2]||"").replace(/-/g,"")])return "The Idle wells filter is on. Manual wells have no matched production summary, so they are not idle wells.";
+  if(spud){
+    const prefix=`The Spud window filter (last ${spud==="90"?"90 days":"12 months"}) is on, and this well`;
+    if(!p[9])return prefix+" has no spud date.";
+    if(p[9]<spudCutoff(spud)||p[9]>SPUD_ASOF)return prefix+`'s spud date ${p[9]} is outside that window.`;
+  }
+  if(nmDateRange&&!nmPassesWellDate(p)){
+    const {field,from,to}=nmDateRange,date=nmWellDate(p,field);
+    const label=field==="apd"?"APD Approval Date":"Spud Date",name=field==="apd"?"APD approval date":"spud date";
+    const prefix=`The ${label} range (${from||"any date"} to ${to||"any date"}) is active, and this well`;
+    return prefix+(date?`'s ${name} (${date}) falls outside it.`:` has no ${name} recorded.`)+" Clear the date range to show this marker.";
+  }
+  return null;
+}
+let duplicateOfficialAPIs=new Set();
+/* ---------- idle wells (not producing > 3 consecutive months) ---------- */
+let idleData=null, idleMap=null, idleRequest=null;
+async function ensureIdle(){
+  if(idleMap) return;
+  try{ if(!window.NM_IDLE_WELLS) await (idleRequest??=loadScript("data/idle-wells.js?v=20261231-nm1"));
+       idleData = window.NM_IDLE_WELLS || null;
+       await ensureWellsPts();
+       idleMap = NMNoCapableWell.mapIdle(window.NM_WELLS_POINTS, idleData); }
+  catch(e){ idleMap = {}; }
+}
+// Operator names are consolidated by operator-links.js; the recorded name is appended when it differs.
+function opNote(cons,rec){return (rec&&rec!==cons)?cons+" (recorded as "+rec+")":cons;}
+function opRecorded(p){return p?.manual?p[6]:window.NMOperatorLinks?.recordedFor?.(p);}
+function wellPopupHTML(p){
+  let h = `<b>${p[3]||""}</b><br>API: ${p[2]}<br>`+
+    `<b>OCD status: ${p[5]||"—"}</b> · Type: ${p[4]||"—"}<br>`+
+    `Operator: ${opNote(p[6],opRecorded(p))||"—"}<br>County: ${p[7]||"—"} · ULSTR: ${p[8]||"—"}<br>`;
+  const rec = idleMap && idleMap[(p[2]||"").replace(/-/g,"")];
+  if(rec) h += `<b>Idle · ${rec.well_kind}</b> — no oil or gas for <b>${rec.months} consecutive months</b>; last produced ${rec.last} (GO-TECH).<br>`;
+  h += `<span class="muted">Production recency (GO-TECH) is in the Detail panel.</span>`;
+  return h;
+}
+// Baseline layer filters and well isolation belong to the 2D map.
+function nmWellFilter(onMissing){
+  const county=$("fCounty").value,status=$("fStatus").value,spud=$("fSpud").value;
+  const idle=$("fIdle").checked,band=$("fIdleBand").value,cut=spud&&spudCutoff(spud);
+  return p=>{
+    if(window.NMLongVoOnly&&!window.NMLongVoOnly(p))return false;
+    if((county&&p[7]!==county)||(status&&p[5]!==status)||
+       (p.manual?!NMSublayers.choice("status",p[5]):!NMSublayers.allows(p[5],p[4],p[13])))return false;
+    if(idle){const rec=idleMap?.[String(p[2]||"").replace(/-/g,"")];if(!rec||(band&&rec.band!==band))return false;}
+    if(spud&&!(p[9]&&p[9]>=cut&&p[9]<=SPUD_ASOF))return false;
+    return nmPassesWellDate(p,onMissing);
+  };
+}
+// Date bounds are session-only. Never join a manual record on its printed API.
+let nmDateRange=null, nmStatusDates=null;
+function nmIndexWellDates({headers,rows}){
+  const cols=["API","UWI","Regulatory API","County Name","Permit License Date","Spud Date"].map(k=>headers.indexOf(k));
+  if(cols.includes(-1))throw Error("Missing well status columns");
+  const [api,uwi,reg,county,permit,spud]=cols,dates=new Map();
+  // Only the original well (0000) can supply a date for an API-10 point.
+  // Later completions can carry different permits. Ignore conflicting identifiers.
+  // The status snapshot uses 1801-01-01 as a placeholder.
+  const valid=v=>v&&v!=="1801-01-01"&&/^\d{4}-\d\d-\d\d$/.test(v)?v:null;
+  for(const row of rows){
+    const full=row[api];
+    if(!/^30\d{3}\d{5}0000$/.test(full))continue;
+    const id=full.slice(0,10);
+    if([row[uwi],row[reg]].some(v=>v&&v!==id&&v!==full))continue;
+    if(row[county]&&row[county].toUpperCase()!==NMApiCounties[id.slice(0,5)]?.toUpperCase())continue;
+    dates.set(id,dates.has(id)?null:{apd:valid(row[permit]),spud:valid(row[spud])});
+  }
+  return dates;
+}
+async function nmEnsureWellDates(){
+  if(nmStatusDates)return;
+  const status=await window.NMReferenceStage.wellStatus();
+  // The filter and both well panels can be waiting on the same cached request.
+  nmStatusDates??=nmIndexWellDates(status.data);
+}
+function nmWellDate(p,field){
+  if(!p)return null;
+  if(p.manual)return field==="apd"?p.manual.apdApprovalDate:p.manual.spudDate;
+  if(field==="spud"&&p[9])return p[9];
+  return nmStatusDates?.get(p[2]?.replace(/-/g,""))?.[field];
+}
+async function nmAppendPermitDate(table,p){
+  if(!table||!p||p.manual)return;
+  // Keep the original table so a late lookup cannot update a different well.
+  try{await nmEnsureWellDates();}catch{return;}
+  const date=nmWellDate(p,"apd");
+  if(!date)return;
+  const row=table.insertRow();
+  row.insertCell().textContent="Permit approval date";
+  row.insertCell().textContent=date;
+}
+function nmPassesWellDate(p,onMissing){
+  if(!nmDateRange)return true;
+  const {field,from,to}=nmDateRange,date=nmWellDate(p,field);
+  if(!date){onMissing?.(p);return false;}
+  return (!from||date>=from)&&(!to||date<=to);
+}
+// Share the marker predicate, without layer visibility, individual hides or list isolation.
+// Read at each call: a refresh can bring in a status the bundled inventory does not list.
+const nmWellChoices=()=>["status","type","direction"].flatMap(key=>
+  Object.keys(NMSublayers.inventory[key]).map(value=>[key,value]));
+function nmWellFilterInputs(){
+  const idle=$("fIdle").checked;
+  return [$("fCounty").value,$("fStatus").value,$("fSpud").value,idle,idle&&$("fIdleBand").value,
+    nmDateRange,...nmWellChoices().map(([key,value])=>!NMSublayers.choice(key,value))];
+}
+const nmWellFilterListeners=new Set();
+let nmLastWellFilters=[];
+function nmNotifyWellFilters(){
+  // A control and its marker rebuild can report the same change. Keep list-only edits out, too.
+  const inputs=nmWellFilterInputs();
+  if(inputs.every((v,i)=>v===nmLastWellFilters[i]))return;
+  nmLastWellFilters=inputs;
+  for(const fn of nmWellFilterListeners)fn();
+}
+window.NMWellFilterWatch={
+  subscribe(fn){nmWellFilterListeners.add(fn);return ()=>nmWellFilterListeners.delete(fn);},
+  async snapshot(){
+    await ensureWellsPts();
+    if($("fIdle").checked)await ensureIdle();
+    if(nmDateRange){
+      // As in nmApplyWellDates, retain OCD spud dates if the reference table fails.
+      try{await nmEnsureWellDates();}catch{}
+    }
+    return {active:nmWellFilterInputs().some(Boolean),test:nmWellFilter()};
+  }
+};
+function nmShowDateCount(shown,missing){
+  const {field,from,to,loading,error}=nmDateRange;
+  const label=field==="apd"?"APD Approval Date":"Spud Date";
+  const note=from&&to&&from>to?"From must be on or before To. ":"";
+  const status=$("lyWells").checked?fmt(shown)+" shown. ":"Wells is off. ";
+  $("wellDateCount").textContent=loading?"Loading well dates…":note+status+
+    fmt(missing)+" hidden for missing "+label+"."+
+    (error?" Well status data unavailable. Change the range to retry.":"");
+}
+async function nmApplyWellDates(){
+  const field=$("fWellDate").value,from=$("fWellFrom").value,to=$("fWellTo").value;
+  if(!from&&!to&&!nmDateRange)return;
+  const range=from||to?{field,from,to}:null;
+  nmDateRange=range;
+  $("clearWellDates").disabled=!range;
+  $("wellDateSource").hidden=!range;
+  $("wellDateSource").textContent=field==="apd"
+    ?"Pulled wells use Permit License Date from the well status file."
+    :"Pulled wells use OCD spud dates, then the well status file where OCD has no date.";
+  clearPick();stopHover();
+  if(!range)$("wellDateCount").textContent="All dates. Set either or both bounds, inclusive.";
+  else if(!nmStatusDates){
+    range.loading=true;
+    // Discard old result buttons while the local reference table is loading.
+    $("results").replaceChildren();
+    nmShowDateCount(0,0);
+    try{
+      await nmEnsureWellDates();
+      if(range!==nmDateRange)return;
+    }catch{
+      if(range!==nmDateRange)return;
+      range.error=true;
+    }
+    range.loading=false;
+  }
+  // A date change invalidates the current result rows even if the query is unchanged.
+  $("q").dispatchEvent(new Event("input"));
+  nmRenderPicked();
+  if($("lyWells").checked)await toggleWells(true);
+  else if(range)nmShowDateCount(0,0);
+}
+function nmMatchesWellText(p,q,api){
+  if(p.manual)return !q||[p[3],p[6],p.manual.apd,p.manual.api].some(v=>v.toLowerCase().replace(/-/g,"").includes(q));
+  return !q||api.includes(q)||[p[3],p[6],opRecorded(p)].some(v=>(v||"").toLowerCase().replace(/-/g,"").includes(q));
+}
+// Apply the search to the full OCD inventory, independent of the 40 preview rows.
+function nmWellMatchFilter(){
+  const q=$("q").value.trim().toLowerCase().replace(/-/g,"");
+  // This grid labels the half township T20.2S. Both well sources use T20H.
+  const township=$("fTwp").value.replace(/^T20\.2S /,"T20H "),section=$("fSec").value;
+  const formations=window.NMFormationSelection.get();
+  return p=>{
+    const api=(p[2]||"").replace(/-/g,"");
+    if(!nmMatchesWellText(p,q,api))return false;
+    const w=state.summaryByApi[api];
+    if(township){
+      // Inventory-only wells can still be located by their OCD unit/section/township/range.
+      const ulstr=!w?.twp_key&&/(\d+)-0*(\d+[NSH])-0*(\d+[EW])$/.exec(p[8]||"");
+      const wellTownship=w?.twp_key||(ulstr&&"T"+ulstr[2]+" R"+ulstr[3]);
+      if(wellTownship!==township)return false;
+      const wellSection=w?.sec_key||(ulstr&&wellTownship+" S"+Number(ulstr[1]));
+      if(section&&wellSection!==township+" S"+section)return false;
+    }
+    return !formations.length||formations.some(v=>v.startsWith("interval:")
+      ?window.NMIntervals?.has(v,api):w?.formations?.includes(v));
+  };
+}
+// Record searches cover only checked layers. A missing checkbox counts as checked.
+function nmLayerOn(id){const box=$(id);return !box||box.checked;}
+// Rerun the well search when the Wells layer changes. Called from toggleWells because some controls check the box without a change event.
+let nmWellSearchOn=nmLayerOn("lyWells");
+function nmSyncWellSearch(){
+  const on=nmLayerOn("lyWells");if(on===nmWellSearchOn)return;
+  nmWellSearchOn=on;$("q").dispatchEvent(new Event("input"));
+}
+async function toggleWells(on){
+  nmPrefs.save("map",{lyWells:on});
+  nmSyncWellSearch();
+  const gen=++nmWellGeneration;
+  clearTimeout(nmMatchTimer);
+  nmWellSwitchSync();
+  $("lyBottomHole").disabled=!on;
+  $("wellsLegend").style.display = on? "block":"none";
+  if(on) $("wellsLegend").innerHTML = wellsLegendHTML();
+  if(!on){
+    if(wellsLayer)map.removeLayer(wellsLayer);
+    nmClearHidden(new Set(["wells"]));
+    nmSyncIsolation(0);
+    $("idleCount").textContent=$("spudCount").textContent="";
+    if(nmDateRange)nmShowDateCount(0,0);
+    nmNotifyWellFilters();
+    return;
+  }
+  await ensureWellsPts();
+  await ensureIdle();
+  if($("nmMatchWells").checked)await ensureSummary();
+  else ensureSummary();
+  if(gen!==nmWellGeneration || !$("lyWells").checked)return;
+  wellsLayer??=L.layerGroup();
+  let missingDates=0;
+  const idleOn=$("fIdle").checked,spudWin=$("fSpud").value;
+  const passes=nmWellFilter(p=>{if(!nmHiddenWells.has(p[2]))missingDates++;});
+  const matches=$("nmMatchWells").checked?nmWellMatchFilter():null;
+  if(matches)nmIsolateApis=new Set();
+  const shownApis=nmIsolateApis&&new Set();
+  nmListedWells=[];
+  for(const p of wellsPts){
+    const api=p[2],candidate=matches?matches(p):nmIsolateApis===null||nmIsolateApis.has(api);
+    const listed=candidate&&passes(p);
+    if(matches&&listed)nmIsolateApis.add(api);
+    if(listed)nmListedWells.push(p); // Keep a hidden row available for restoring it.
+    const marker=nmWellMarkers.get(p);
+    if(!listed||nmHiddenWells.has(api)){
+      if(marker){wellsLayer.removeLayer(marker);nmWellMarkers.delete(p);}
+      continue;
+    }
+    shownApis?.add(api);
+    if(marker)continue;
+    const inj = (p[4]==="Injection" || p[4]==="Salt Water Disposal");
+    // Leaflet canvas rounds marker radii. Match its painted disk exactly for pickAt.
+    const baseWellR = 3, ptSc = window.NMPointSize?.getScale?.() || 1;
+    const m = L.circleMarker([p[1],p[0]], {renderer:wellRenderer, radius:baseWellR * ptSc, interactive:false,
+      weight: inj?1.6:0, color:"#111",
+      fillColor: statusColor(p[5]), fillOpacity:0.8});
+    m._nmBaseRadius=baseWellR;
+    m.wellPoint=p;
+    nmWellMarkers.set(p,m);
+    wellsLayer.addLayer(m);
+  }
+  const target=selectedForCsv?.kind==="wells"?selectedForCsv.point:null;
+  if(target&&!nmWellVisible(target))nmClearHidden(new Set(["wells"]));
+  nmSymbols.bindWells(wellsLayer);
+  if(!map.hasLayer(wellsLayer))wellsLayer.addTo(map);
+  const shown=nmWellMarkers.size;
+  if(nmDateRange)nmShowDateCount(shown,missingDates);
+  nmSyncIsolation(shownApis?.size||0);
+  window.NMClickPanelUI?.refresh();
+  queueLayerRefresh();
+  $("idleCount").textContent = idleOn
+    ? `${fmt(shown)} idle wells on the map (injection and disposal excluded) — no oil or gas for > 3 consecutive months (GO-TECH through 2026-10).`
+    : "";
+  $("spudCount").textContent = spudWin
+    ? `${fmt(shown)} wells on the map spudded in the last ${spudWin==="90"?"90 days":"12 months"} (OCD spud dates as of ${SPUD_ASOF}).`
+    : "";
+  nmNotifyWellFilters();
+  if($("q").value&&!$("nmMatchWells").checked)$("q").dispatchEvent(new Event("input"));
+}
+
+
+let pointRequest=null;
+async function ensureWellsPts(){
+  if(wellsPts) return;
+  $("status").textContent="Loading OCD wells…";
+  if(!window.NM_WELLS_POINTS)await (pointRequest??=loadScript("data/wells-points.js").catch(e=>{pointRequest=null;throw e;}));
+  if(wellsPts)return;
+  // One inventory for search, selection and drawing. The official array remains read-only.
+  // Fresh NMOCD rows take over matching Permit and manual records before anything draws.
+  window.NMAutoOverlap?.run(window.NM_WELLS_POINTS);
+  NMSublayers.recount(window.NM_WELLS_POINTS,NMManualWells.points().filter(p=>p.official).map(p=>p[5]));
+  wellsPts = NMManualWells.points().concat(window.NM_WELLS_POINTS);
+  $("status").textContent="";
+  wellsByApi = {};
+  duplicateOfficialAPIs=new Set();
+  for(const p of wellsPts){const id=(p[2]||"").replace(/-/g,"");if(Object.hasOwn(wellsByApi,id))duplicateOfficialAPIs.add(id);wellsByApi[id]=p;}
+  nmPickedError=false;nmRenderPicked();
+}
+/* ---------- search ---------- */
+let summaryRequest=null;
+async function ensureSummary(){
+  if(state.wellsSummary) return;
+  $("status").textContent="Loading well index…";
+  await (summaryRequest??=loadScript("data/wells-summary.js").catch(e=>{summaryRequest=null;throw e;}));
+  state.wellsSummary = window.NM_WELLS_SUMMARY || [];
+  $("status").textContent="";
+  state.summaryByApi = {};
+  for(const w of state.wellsSummary) state.summaryByApi[w.api] = w;
+
+}
+async function showWell(api,fromRank=false,preferredPhase=null,exactPoint=null){
+  const version=beginDetail(false,fromRank);
+  await ensureSummary(); await ensureWellsPts(); await ensureIdle();
+  if(version!==detailVersion)return;
+  const w = (state.summaryByApi||{})[api] || null;
+  const exact=exactPoint&&String(exactPoint[2]).replace(/-/g,"")===api;
+  if(exact&&!nmPassesWellDate(exactPoint))return;
+  if(duplicateOfficialAPIs.has(api)&&!exact){
+    const dest=$("detail");dest.textContent="More than one OCD point uses API "+api+". Choose a record.";
+    for(const pt of wellsPts.filter(x=>String(x[2]).replace(/-/g,"")===api&&nmPassesWellDate(x))){
+      const b=document.createElement("button");b.textContent=pt[3]+" · "+pt[5]+" · "+pt[1]+", "+pt[0];b.onclick=()=>showWell(api,false,null,pt);dest.append(b);
+    }
+    revealDetail();return;
+  }
+  const p = exact?exactPoint:wellsByApi?.[api]||null;
+  if(!w && !p){
+    NMFeatureHistory.attach($("wellSpot"),api);$("wellSpot").hidden=false;
+    $("detail").innerHTML = `<b>API ${api}</b><br><span class="muted">No OCD point or GO-TECH summary. Independent monthly and reference checks appear above.</span>`;
+    $("chart").style.display="none";revealDetail();return;
+  }
+  chooseExport({kind:"wells", point:p, api});
+  officialWellSelection({id:api,confirmed:true,ambiguous:duplicateOfficialAPIs.has(api),ocd:!!p,production:!!w});
+  const spot=$("wellSpot");spot.hidden=false;
+  const info=document.createElement("strong");
+  info.textContent=(p?.[3]||w?.name||api)+" · "+(p?.[7]||w?.county||"")+" County";
+  spot.append(info);
+  for(const [label,value] of NMBottomHoleFacilities.wellRows(p,api)){
+    const row=document.createElement("div");
+    row.textContent=label+" · "+value;
+    spot.append(row);
+  }
+  const link=(name,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=name;b.onclick=fn;spot.append(b);};
+  if(fromRank)link("Startup evidence",()=>$("startup-selected-evidence").scrollIntoView({block:"start"}));
+  link("Well details",()=>$("detail").scrollIntoView({block:"start"}));
+  link("Official links",()=>$("officialWellLinks").scrollIntoView({block:"start"}));
+  if(p)nmWellActions(spot,p);
+  if(w?.sec_key&&state.centroids[w.sec_key])link("Section "+w.sec_key,()=>{
+    $("fTwp").value=w.twp_key;nmSectionChoices();$("fSec").value=w.sec_key.split(" S")[1];nmGoToGrid();
+  });
+  NMFeatureHistory.summary(spot,api,{point:p,well:w,ambiguous:duplicateOfficialAPIs.has(api)});
+  nmDca?.select({api,summary:w,ambiguous:duplicateOfficialAPIs.has(api),initialPhase:fromRank?$("startup-product").value:preferredPhase});
+  if(!w){
+    $("detail").innerHTML = `<b>${p[3]||""}</b><br><table>
+      <tr><td>API</td><td>${p[2]}</td></tr>
+      <tr><td>OCD status (official)</td><td><b>${p[5]||"—"}</b>${p[4]? " · "+p[4]:""}</td></tr>
+      <tr><td>Operator</td><td>${opNote(p[6],opRecorded(p))||"—"}</td></tr>
+      <tr><td>County</td><td>${p[7]||"—"}</td></tr>
+      <tr><td>ULSTR</td><td>${p[8]||"—"}</td></tr>
+      ${drillRows(p)}</table>
+      <div class="note"><b>No production summary.</b> The OCD inventory record alone does not establish production or nonproduction. See the archive check above.</div>`;
+    nmAppendPermitDate($("detail").querySelector("table"),p);
+    $("chart").style.display="none";
+    // Navigation is performed by the evidence adapter.
+    revealDetail();
+    return;
+  }
+  const ocdStatus = p? p[5] : null, ocdType = p? p[4] : null;
+  const idleRec = idleMap ? idleMap[w.api] : null;
+  const stale = ocdStatus==="Active" && w.last_ym < "2024-01";
+  $("detail").innerHTML = `<b>${p?.[3]||w.name}</b><br><table>
+    <tr><td>API</td><td>${w.api.replace(/(\d{2})(\d{3})(\d{5})/,"$1-$2-$3")}</td></tr>
+    ${ocdStatus? `<tr><td>OCD status (official)</td><td><b>${ocdStatus}</b>${ocdType? " · "+ocdType:""}</td></tr>`:""}
+    <tr><td>Operator</td><td>${opNote(w.operator,w.operatorRecorded)}</td></tr>
+    <tr><td>Location</td><td>${w.sec_key||"PLSS unverified"} · ${w.county} County</td></tr>
+    ${drillRows(p)}
+    <tr><td>${w.reportedBins?"Reported pool(s)":"Formation(s)"}</td><td>${w.formations.join(", ")}</td></tr>
+    <tr><td>Cumulative oil</td><td>${fmt(w.cum_oil)} bbl</td></tr>
+    <tr><td>Cumulative gas</td><td>${fmt(w.cum_gas)} Mcf</td></tr>
+    <tr><td>Current oil rate</td><td>${w.cur_oil==null?"CHECK · rate unavailable":fmt(w.cur_oil)+" bbl/mo (3-mo avg)"}</td></tr>
+    <tr><td><b>Last production month (GO-TECH)</b></td><td><b>${w.last_ym}</b></td></tr>
+    ${idleRec? `<tr><td><b>Idle — consecutive months, no oil or gas</b></td><td><b>${idleRec.months} months</b> (through ${idleData? idleData.axis_end : "2026-11"})</td></tr>
+    <tr><td>Oil, 12 mo before going idle</td><td>${fmt(idleRec.oil)} bbl</td></tr>
+    <tr><td>Gas, 12 mo before going idle</td><td>${fmt(idleRec.gas)} Mcf</td></tr>`:""}
+    ${w.oil12!=null? `<tr><td>Last-12-months oil</td><td>${fmt(w.oil12)} bbl</td></tr>
+    <tr><td>Last-12-months gas</td><td>${fmt(w.gas12)} Mcf</td></tr>`:""}
+    ${w.reportedBins&&w.oil12==null?"<tr><td>Trailing 12 months</td><td>CHECK · incomplete coverage</td></tr>":""}
+    <tr><td>Production span</td><td>${w.first_ym} → ${w.last_ym}</td></tr></table>
+    ${idleRec? `<div class="note"><b>Idle · ${idleRec.well_kind}</b> — GO-TECH shows no oil or gas for ${idleRec.months} consecutive months through the end of the record (last full month 2026-10) — this historical screen requires review. The “last-12-months” figures above are the trailing 12 months of the dataset; the idle rows show the 12 months before it stopped.</div>`:""}
+    ${stale? `<div class="note"><b>Read:</b> OCD lists this well as Active, but GO-TECH shows no production since ${w.last_ym} — treat the official status with caution.</div>`:""}
+    <span class="muted">The separately sourced decline panel shows qualified monthly observations, or no fit when support is insufficient.</span>`;
+  nmAppendPermitDate($("detail").querySelector("table"),p);
+  $("chart").style.display="none";
+  // Navigation is performed by the evidence adapter.
+  revealDetail();
+}
+function searchWellRecords(q,host,open){
+  if(!nmLayerOn("lyWells"))return;
+  const hits = [];
+  for(const p of wellsPts){
+    const apiU = (p[2]||"").replace(/-/g,"");
+    if(nmWellVisible(p)&&nmMatchesWellText(p,q,apiU)){
+      hits.push(p); if(hits.length>=40) break; }
+  }
+  if(!nmDateRange&&!hits.length&&!wellsByApi[q]&&/^30\d{3}[0-9]{5}$/.test(q)){
+    const button=document.createElement("button");button.type="button";button.className="res";
+    button.textContent=q+" · No OCD point. Check GO-TECH and references";
+    button.onclick=()=>open(q,null);host.append(button);return;
+  }
+  if(hits.length){
+    const all=document.createElement("button");all.type="button";all.className="nm-pick nm-pick-all";
+    all.textContent="Add all matching";all.title="Add every well matching this search to My wells, including those beyond the rows listed";
+    all.onclick=()=>nmPickAllMatching(q);host.append(all);
+    const none=document.createElement("button");none.type="button";none.className="nm-pick nm-pick-all";
+    none.textContent="Remove all matching";none.title="Remove every well matching this search from My wells. Wells that do not match stay on the list";
+    none.onclick=()=>nmRemoveAllMatching(q);host.append(none);
+  }
+  for(const [i,p] of hits.entries()){
+    const apiU = (p[2]||"").replace(/-/g,"");
+    const w = (state.summaryByApi||{})[apiU];
+    const button=document.createElement("button");button.type="button";button.className="res";
+    button.dataset.index=i;button.dataset.api=apiU;
+    const title=document.createElement("b"),note=document.createElement("span");
+    title.textContent=p[3]||"OCD well";note.className="muted";
+    note.textContent=p.manual?[NMManualWells.label(p.manual),p[6],p[7],NMManualWells.shownStatus(p)].filter(Boolean).join(" · "):
+      (duplicateOfficialAPIs.has(apiU)?"OCD point "+p[1]+", "+p[0]+" · ":"")+
+      [p[2],opNote(p[6],opRecorded(p))||"—",p[7]||"—",p[5]||"—",w?"cum oil "+fmt(w.cum_oil)+" bbl":"no matched production summary"].join(" · ");
+    button.append(title,note);button.onclick=()=>open(apiU,p);
+    const row=nmWellListRow(p,button);row.append(nmPickButton(p));host.append(row);
+  }
+}
+
+
+/* ---------- click selection across visible overlays ---------- */
+// Ported from Dotty's hover-QA candidate (index-interactive-qa.html):
+// rendered-shape hit test (Leaflet 1.9.4 _containsPoint) on every active
+// layer; priority wells > cases > grid. Hover previews never touch Detail.
+let pickedFeatures=[];
+const CASE_SLOTS = [["leases","Lease"],["agreements","Agreement"],
+  ["participating","Participating area"],["row","Right of way"],
+  ["minmat","Mineral materials"],["nonenergy","Non-energy leasable"],
+  ["acq","Acquisition"],["lpe","LUA lease/permit/easement"],
+  ["mining","Mining claim"],["geothermal","Geothermal lease"],
+  ["locatable","Locatable plan"]];
+function pickAt(pt,forPanel=false){
+  syncGridControls();
+  const hit=window.NMStartupRankLayer?.pickAt(pt);
+  const hits=hit?[{...hit,open:()=>{
+    beginDetail();chooseExport(null);
+    $("detail").textContent="See the selected startup evidence in Startup-rate ranking.";
+    hit.open();
+  }}]:[];
+  function add(group, toHit){
+    if(!group || !map.hasLayer(group)) return;
+    group.eachLayer(layer=>{
+      if(layer._pxBounds && !layer._pxBounds.contains(pt)) return;
+      if(typeof layer._containsPoint==="function" && layer._containsPoint(pt)){
+        const hit=toHit(layer);
+        if(hit) hits.push(hit);
+      }
+    });
+  }
+  function wellHit(p){
+    if(!p)return null;
+    const api=String(p[2]).replace(/-/g,"");
+    return {kind:"wells",api,label:(p.manual?NMManualWells.label(p.manual):"Well "+p[2])+" - "+p[3]+(duplicateOfficialAPIs.has(api)?" · "+p[5]+" · "+p[1]+", "+p[0]:""),preview:[p[7],p[4],p.manual?NMManualWells.shownStatus(p):p[5]],
+      open:()=>selectedForCsv?.kind==="wells"&&selectedForCsv.api===api&&selectedForCsv.point===p?revealDetail():showWell(api,false,null,p)};
+  }
+  // The shared panel collects well hits with its wider tap tolerance below.
+  if(!forPanel){
+    add(wellsLayer,l=>wellHit(l.wellPoint));
+    for(const {p} of nmSymbols.wellHits(pt)){
+      const hit=wellHit(p);
+      if(!hits.some(h=>h.kind==="wells"&&h.api===hit.api))hits.push(hit);
+    }
+  }
+  add(state.layers.facilities,l=>{
+    const f=l.feature.properties;
+    return {kind:"facilities",feature:l.feature,label:"Facility · "+f.name,preview:[f.type,f.status,f.ogrid_name],
+      px:pt.distanceTo(l._point),open:()=>openListFeature("facilities",l)};
+  });
+  // Include the selection ring around the verified surface point.
+  const pin=wellHit(nmLocation?.pointAt(pt));
+  if(pin&&!hits.some(h=>h.api===pin.api))hits.push(pin);
+  for(const [slot,label] of CASE_SLOTS){ add(state.layers[slot], l=>{ const p=l.feature.properties;
+  const number=(p.nr||'').trim()||'none';
+  const caseName=(p.name||'').trim()||'none';
+  const ident=slot==='agreements'
+    ? number+' — '+caseName
+    : number+' — '+caseName+' — Lessee: not in MLRS extract';
+  return {kind:slot, feature:l.feature, line:ident, label:label+' '+ident, preview:[caseName, slot==='agreements'?(p.disp||''):'Lessee: not in MLRS extract', p.acres==null?'':fmt(p.acres)+' acres'], open:()=>{ beginDetail(); $('detail').innerHTML='<b>'+label+'</b>'+casePopup(p); chooseExport({kind:slot,feature:l.feature}); revealDetail(); }}; }); }
+  add(state.layers[state.grid], l=>{ const p=l.feature.properties, grid=state.grid, county=$('fCounty').value; const reading=gridReading(grid,p.key,p); return (!county||p.county===county) && {kind:'grid', sectionKey:grid==='sections'?p.key:'', reading:reading.label||'', label:(grid==='sections'?'Section ':'Township ')+p.key, preview:[p.county,reading.source,reading.label,reading.count], open:()=>{ if(grid==='sections') NMAutofitUI.selectCell("sections", p.key); else showCell(grid,p.key,false); }}; });
+  return [...(nmIntegrated?.pick(pt)||[]), ...hits];
+}
+function clearPick(){
+  pickedFeatures=[];
+  $("pickFeature").replaceChildren();
+  $("pickBox").hidden=true;
+}
+// Prefer a single identified point above area fills. An engineering point, competing
+// APIs or a grouped ranking hit still requires explicit disambiguation.
+function preferredPoint(hits){
+  const points=hits.filter(h=>h.pointFeature||h.kind==="wells"||h.kind==="startup-rank");
+  if(points.some(h=>h.pointFeature))return points.length===1?points[0]:null;
+  const wells=hits.filter(h=>h.kind==="wells"), rank=hits.find(h=>h.kind==="startup-rank");
+  if(wells.length>1||hits.some(h=>!["grid","wells","startup-rank"].includes(h.kind)&&
+      !CASE_SLOTS.some(([kind])=>kind===h.kind)))return null;
+  if(rank){
+    if(rank.count!==1||!rank.api||(wells.length&&wells[0].api!==rank.api))return null;
+    return rank;
+  }
+  return wells[0]||null;
+}
+// A click on one drawn well marker zooms to that well, and the click panel then reads the well's own point.
+// Overlapping markers and formation points keep the click as it is: the panel lists them to choose from.
+function nmZoomToMarker(e){
+  if(map.getZoom()>=14)return null;
+  const at=[];
+  for(const [p,marker] of nmWellMarkers)if(map.hasLayer(marker)&&marker._containsPoint(e.layerPoint))at.push(p);
+  if(at.length!==1||window.NMGeoPointsUI?.at(e.layerPoint)?.length||window.NMReferenceStage?.geoPoints?.(e.layerPoint)?.length)return null;
+  const latlng=L.latLng(at[0][1],at[0][0]);
+  map.setView(latlng,14,{animate:false});
+  return {latlng,layerPoint:map.latLngToLayerPoint(latlng)};
+}
+let nmCoordinateClick=null, nmAngleClick=null;
+map.on("click", e=>{
+  stopHover();
+  if(nmCoordinateClick)return nmCoordinateClick(e.latlng);
+  if(nmAngleClick)return nmAngleClick(e.latlng);
+  clearPick();
+  // Addendum B: one click panel lists everything at the point (map-click-panel.js).
+  if(window.NMClickPanelUI){window.NMClickPanelUI.open(nmZoomToMarker(e)||e);return;}
+  pickedFeatures=pickAt(e.layerPoint);
+  if(window.nmShowPoint) window.nmShowPoint(nmPointModel(pickedFeatures, e.latlng));
+  if(!pickedFeatures.length){
+    if(window.NMPointPopupController) window.NMPointPopupController.hide();
+    beginDetail();
+    $("detail").textContent="No enabled feature at this point.";
+    chooseExport(null);
+    revealDetail();
+    return;
+  }
+  if(pickedFeatures.length>1){
+    const placeholder=new Option("Choose a feature or exact API","",true,true);placeholder.disabled=true;
+    $("pickFeature").add(placeholder);
+    pickedFeatures.forEach((hit,i)=>$("pickFeature").add(new Option(hit.label,String(i))));
+    $("pickBox").hidden=false;
+    const point=preferredPoint(pickedFeatures);
+    if(point){
+      $("pickFeature").value=String(pickedFeatures.indexOf(point));
+      point.open();
+    }else{
+      beginDetail();chooseExport(null);
+      $("detail").textContent="Choose an overlapping feature above. No detail or CSV target is selected until you choose.";
+    }
+  }else pickedFeatures[0].open();
+  revealDetail();
+});
+$("pickFeature").addEventListener("change",()=>{
+  const choice=$("pickFeature").value;
+  if(choice==="")return;
+  pickedFeatures[Number(choice)]?.open();
+  revealDetail();
+});
+document.querySelectorAll('#side input[type="checkbox"], #side input[type="radio"], #fCounty, #fStatus, #fIdleBand, #fSpud')
+  .forEach(el=>el.addEventListener("change", ()=>{clearPick();stopHover();}));
+/* ---------- passive hover previews ---------- */
+const HOVER_MAX=4,HOVER_INTERVAL=120;
+let hoverTip=null, hoverTimer=null, nextHover=null;
+function representativeHover(hits){
+  const picked=[], kinds=new Set();
+  for(const h of hits){
+    if(!kinds.has(h.kind)){
+      picked.push(h); kinds.add(h.kind);
+      if(picked.length===HOVER_MAX) return picked;
+    }
+  }
+  for(const h of hits){
+    if(picked.length===HOVER_MAX) break;
+    if(!picked.includes(h)) picked.push(h);
+  }
+  return picked;
+}
+function makeHoverContent(hits){
+  const box=document.createElement("div");
+  for(const h of representativeHover(hits)){
+    const line=document.createElement("div");line.className="hover-line";
+    const title=document.createElement("b");title.textContent=h.label;line.append(title);
+    const preview=h.preview.filter(v=>v!==null && v!==undefined && v!=="").join(" | ");
+    if(preview){
+      const info=document.createElement("div");info.textContent=preview;line.append(info);
+    }
+    box.append(line);
+  }
+  if(hits.length>1){
+    const note=document.createElement("div");note.className="hover-more";
+    const point=preferredPoint(hits);
+    note.textContent=window.NMClickPanelUI?hits.length+" overlapping features. Click to list everything at this point.":
+      point?"Click for "+point.label+". Other features remain available in Detail.":
+      hits.length+" overlapping features. Click to choose.";
+    box.append(note);
+  }
+  return box;
+}
+function hideHover(){
+  if(hoverTip && map.hasLayer(hoverTip)){
+    // Clear the old label immediately, including during the Leaflet fade-out.
+    hoverTip.getElement()?.replaceChildren();
+    map.removeLayer(hoverTip);hoverTip=null;
+  }
+}
+function stopHover(){
+  if(hoverTimer!==null) clearTimeout(hoverTimer);
+  hoverTimer=null;nextHover=null;hideHover();
+}
+function hoverWidth(mapWidth){ return Math.min(300,Math.max(96,Math.floor((mapWidth-32)/2))); }
+function hoverVerticalOffset(tip, viewport, inset=8){
+  const lo=viewport.top+inset-tip.top, hi=viewport.bottom-inset-tip.bottom;
+  return lo>hi ? lo : Math.min(hi,Math.max(lo,0));
+}
+function keepHoverInView(){
+  const el=hoverTip?.getElement();
+  if(!el) return;
+  el.style.translate="";
+  const dy=hoverVerticalOffset(el.getBoundingClientRect(),map.getContainer().getBoundingClientRect());
+  if(dy) el.style.translate="0px "+dy+"px";
+  el.classList.toggle("nm-hover-shifted",Math.abs(dy)>2);
+}
+function renderHover(e){
+  const hits=pickAt(e.layerPoint);
+  if(!hits.length){hideHover();return;}
+  if(!hoverTip) hoverTip=L.tooltip({className:"nm-hover",direction:"auto",offset:[12,10],interactive:false,opacity:0.97});
+  map.getContainer().style.setProperty("--nm-hover-width",hoverWidth(map.getSize().x)+"px");
+  hoverTip.setLatLng(e.latlng).setContent(makeHoverContent(hits));
+  if(!map.hasLayer(hoverTip)) hoverTip.addTo(map);
+  keepHoverInView();
+}
+let nmAreaArmed=false; // "Select area" is on: no hover previews while the rectangle is drawn
+map.on("mousemove", e=>{
+  if(nmAreaArmed||nmCoordinateClick||nmAngleClick){stopHover();return;}
+  if(e.originalEvent?.target?.closest?.(".leaflet-control")){stopHover();return;}
+  nextHover=e;
+  if(hoverTimer!==null) return;
+  hoverTimer=setTimeout(()=>{
+    hoverTimer=null;
+    if(nextHover) renderHover(nextHover);
+    nextHover=null;
+  },HOVER_INTERVAL);
+});
+map.on("mouseout movestart zoomstart baselayerchange resize",stopHover);
+
+/* ---------- active layer lists ---------- */
+const LIST_PAGE_SIZE=25;
+let listPage=0,listTimer=null,listGeneration=0;
+const listQueries=new Map(Object.entries(nmSavedMap.queries||{}));
+let pendingList=nmSavedMap.list;
+function groupOn(group){ return !!group && map.hasLayer(group); }
+function activeSpecs(){
+  return [
+    ["grid", state.grid==="sections" ? "Section grid" : "Township grid",state.layers[state.grid]],
+    ["wells","OCD wells",wellsLayer],
+    ["facilities","OCD facilities",state.layers.facilities],
+    ["leases","BLM leases",state.layers.leases],
+    ["agreements","Agreements",state.layers.agreements],
+    ["participating","Participating areas",state.layers.participating],
+    ["row","Rights of way",state.layers.row],
+    ["minmat","Mineral materials",state.layers.minmat],
+    ["nonenergy","Non-energy leasables",state.layers.nonenergy],
+    ["acq","Acquisitions",state.layers.acq],
+    ["lpe","LUA leases/permits/easements",state.layers.lpe],
+    ["mining","Mining claims",state.layers.mining],
+    ["geothermal","Geothermal leases",state.layers.geothermal],
+    ["locatable","Locatable plans",state.layers.locatable],
+    ["county","County boundaries",state.layers.counties]
+  ].filter(row=>groupOn(row[2]));
+}
+function listTerms(value){ return value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(s=>s.replace(/-/g,"")); }
+function matchesList(fields, terms){
+  if(!terms.length) return true;
+  const hay=fields.map(v=>String(v??"")).join(" ").toLowerCase().replace(/-/g,"");
+  return terms.every(t=>hay.includes(t));
+}
+function setListEditor(){
+  $("layerListQuery").value=listQueries.get($("layerListChoice").value)||"";
+  $("layerListQuery").disabled=!$("layerListChoice").value || !$("layerListFilterOn").checked;
+}
+function refreshOnLayers(){
+  const specs=activeSpecs(), select=$("layerListChoice"), prev=select.value;
+  $("layersOnList").replaceChildren();
+  const labels=[window.NMClickPanelUI?.basemapMode?.()?"Surface ownership basemap (BLM SMA)":map.hasLayer(baseSat)?"Satellite basemap (Esri)":map.hasLayer(baseStreet)?"Street basemap (Esri)":"No basemap (offline)",...specs.map(row=>row[1])];
+  labels.forEach(name=>{const li=document.createElement("li");li.textContent=name;$("layersOnList").append(li);});
+  select.replaceChildren();
+  specs.forEach(row=>select.add(new Option(row[1],row[0])));
+  if(pendingList&&specs.some(row=>row[0]===pendingList)){
+    select.value=pendingList;pendingList=null;
+    listPage=Number.isSafeInteger(nmSavedMap.listPage)?Math.max(0,nmSavedMap.listPage):0;
+  }else if(specs.some(row=>row[0]===prev)) select.value=prev;
+  else listPage=0;
+  select.disabled=!specs.length;
+  setListEditor(); renderLayerRows(prev==="wells"&&select.value===prev);
+}
+function describeListFeature(kind, l){
+  const p=l.feature?.properties||{}, w=l.wellPoint;
+  if(kind==="grid" && $("fCounty").value && p.county!==$("fCounty").value) return null;
+  if(kind==="wells" && !w) return null;
+  if(kind==="wells"&&w.manual)return [[w.manual.api,w.manual.apd,w[3],w[6],w[7],NMManualWells.shownStatus(w),w[8]],NMManualWells.label(w.manual)+" - "+w[3]];
+  if(kind==="wells") return [[w[2],w[3],w[6],w[7],w[5],w[8]],w[2]+" - "+w[3]];
+  if(kind==="facilities") return [[p.id,p.name,p.type,p.status,p.ogrid_name,p.district,p.county,p.ulstr],p.name+" · "+p.id];
+  if(kind==="grid") return [[p.key,p.county],p.key+(p.county?" - "+p.county:"")];
+  if(kind==="county"){
+    const name=p.name||p.NAME||p.County||p.county||"County boundary";
+    return [[name],name];
+  }
+  return [[p.nr,p.name,p.prod,p.type,p.disp,p.frmtn],((p.nr||'').trim()||'none')+' — '+((p.name||'').trim()||'none')];
+}
+function openListFeature(kind,l){
+  clearPick();
+  const p=l.feature?.properties||{}, w=l.wellPoint;
+  if(kind==="grid"){syncGridControls();if(state.layers[state.grid]?.hasLayer(l))showCell(state.grid,p.key);}
+  else if(kind==="wells"){
+    if(w&&nmPassesWellDate(w)){
+      if(w.manual)return NMManualUI.open(w);
+      $("detail").innerHTML=wellPopupHTML(w);
+      chooseExport({kind:"wells",point:w,api:String(w[2]).replace(/-/g,"")});
+      showWell(String(w[2]).replace(/-/g,""),false,null,w);
+    }
+  } else if(kind==="facilities"){
+    const latlng=l.getLatLng();
+    map.setView(latlng,Math.max(14,map.getZoom()),{animate:false});
+    window.NMClickPanelUI.open({latlng,layerPoint:map.latLngToLayerPoint(latlng)});
+  } else if(kind==="county"){
+    chooseCounty(describeListFeature(kind,l)[1].replace(/ County$/i,""),l);
+  } else {
+    beginDetail();
+    $("detail").innerHTML=casePopup(p);
+    chooseExport({kind,feature:l.feature});
+    if(l.getBounds) map.fitBounds(l.getBounds(),{maxZoom:14});
+    revealDetail();
+  }
+}
+function renderLayerRows(keepPosition=false){
+  ++listGeneration;
+  const pane=$("layerRows"), kind=$("layerListChoice").value;
+  const scroll=keepPosition?pane.scrollTop:0;
+  const focus=keepPosition&&pane.contains(document.activeElement)?document.activeElement.dataset.wellToggle:null;
+  pane.replaceChildren(); pane.scrollTop=0;
+  const spec=activeSpecs().find(row=>row[0]===kind);
+  const terms=listTerms($("layerListFilterOn").checked ? $("layerListQuery").value : "");
+  const retained=[];
+  let count=0,hidden=0;
+  function listFeature(layer){
+    const info=describeListFeature(kind,layer);
+    if(!info || !matchesList(info[0],terms)) return;
+    if(kind==="wells"&&nmHiddenWells.has(layer.wellPoint[2]))hidden++;
+    if(count>=listPage*LIST_PAGE_SIZE && retained.length<LIST_PAGE_SIZE) retained.push([layer,info[1]]);
+    count++;
+  }
+  if(spec&&kind==="wells"){
+    for(const wellPoint of nmListedWells)listFeature({wellPoint});
+  }else if(spec)spec[2].eachLayer(listFeature);
+  if(listPage>0 && listPage*LIST_PAGE_SIZE>=count){listPage=Math.max(0,Math.ceil(count/LIST_PAGE_SIZE)-1); renderLayerRows();return;}
+  retained.forEach(([layer,label])=>{
+    const row=document.createElement("button");row.type="button";row.textContent=label;
+    row.addEventListener("click",()=>openListFeature(kind,layer));
+    pane.append(kind==="wells"?nmWellListRow(layer.wellPoint,row):row);
+  });
+  pane.scrollTop=scroll;
+  if(focus)Array.from(pane.querySelectorAll("input")).find(b=>b.dataset.wellToggle===focus)?.focus({preventScroll:true});
+  $("layerRowsCount").textContent=!spec?"No overlay layers on.":count?
+    (listPage*LIST_PAGE_SIZE+1)+"-"+(listPage*LIST_PAGE_SIZE+retained.length)+" of "+count.toLocaleString("en-US")+" matches":"0 matches";
+  $("layerPrev").disabled=listPage===0;
+  $("layerNext").disabled=(listPage+1)*LIST_PAGE_SIZE>=count;
+  // CSV still uses the drawn layer, even though the list also offers unchecked rows.
+  $("exportLayer").disabled=count===hidden;
+  $("exportLayer").textContent="Export all "+fmt(count-hidden)+(hidden?" visible":"")+" matches to CSV";
+}
+$("layerListChoice").addEventListener("change",()=>{listPage=0;setListEditor();renderLayerRows();});
+$("layerListQuery").addEventListener("input",()=>{
+  listQueries.set($("layerListChoice").value,$("layerListQuery").value);
+  listPage=0;clearTimeout(listTimer);const generation=listGeneration;
+  listTimer=setTimeout(()=>{if(generation===listGeneration) renderLayerRows();},160);
+});
+$("layerListFilterOn").addEventListener("change",()=>{listPage=0;setListEditor();renderLayerRows();});
+$("clearLayerListQuery").addEventListener("click",()=>{listQueries.delete($("layerListChoice").value);listPage=0;setListEditor();renderLayerRows();});
+$("layerPrev").addEventListener("click",()=>{listPage=Math.max(0,listPage-1);renderLayerRows();});
+$("layerNext").addEventListener("click",()=>{if(!$("layerNext").disabled){listPage++;renderLayerRows();}});
+function rememberList(){
+  pendingList=null;
+  nmPrefs.save("map",{list:$("layerListChoice").value,listPage,queries:Object.fromEntries(listQueries),layerListFilterOn:$("layerListFilterOn").checked});
+}
+for(const id of ["layerListChoice","layerListFilterOn","layerListQuery","clearLayerListQuery","layerPrev","layerNext"])
+  $(id).addEventListener($(id).tagName==="BUTTON"?"click":id==="layerListQuery"?"input":"change",rememberList);
+window.addEventListener("offline",()=>{
+  if(map.hasLayer(baseStreet))map.removeLayer(baseStreet);
+  if(map.hasLayer(baseSat))map.removeLayer(baseSat);
+  if(!map.hasLayer(nmNoBasemap))nmNoBasemap.addTo(map);
+  refreshOnLayers();
+});
+let _rlT=null;
+function queueLayerRefresh(){clearTimeout(_rlT);_rlT=setTimeout(refreshOnLayers,50);}
+map.on("layeradd layerremove baselayerchange",queueLayerRefresh);
+
+/* ---------- local CSV export ---------- */
+let selectedForCsv=null, summaryLookup=null, summarySource=null;
+function chooseExport(item){
+  const leavingGrid=selectedForCsv?.kind==="grid"&&item?.kind!=="grid";
+  selectedForCsv=item;
+  if(item?.kind==="wells"&&item.point)nmSymbols.openWell(item.point[2],"side");
+  if(leavingGrid){nmCurrentGrid=null;rememberGrid();}
+  updateGridReading();
+  $("exportDetail").disabled=!item;
+  $("detailExportResult").textContent=item?"Scope: 1 selected feature.":"";
+}
+function addSourceFields(target, source, prefix){
+  for(const [key,val] of Object.entries(source||{})) target[prefix+key]=val;
+}
+function getSummaryLookup(){
+  if(summarySource!==state.wellsSummary){
+    summarySource=state.wellsSummary;
+    summaryLookup=new Map((summarySource||[]).map(w=>[w.api,w]));
+  }
+  return summaryLookup||new Map();
+}
+function rowFromSelection(a, summaries, includeSeries=false){
+  if(a.raw)return a.raw;
+  if(a.kind==="grid"){let f=a.feature;if(!f)state.layers[a.grid]?.eachLayer(l=>{if(l.feature?.properties?.key===a.key)f=l.feature;});const p=f?.properties;if(p?.grid_binding_status)return {layer:"grid",grid_key:a.key,plssid:p.plssid,original_label:p.source_key,location_note:p.grid_binding_status,geometry_geojson:f.geometry};}
+  const row={layer:a.kind};
+  if(a.feature){
+    addSourceFields(row,a.feature.properties,"feature_");
+    row.geometry_geojson=a.feature.geometry||null;
+  }
+  if(a.kind==="grid"){
+    row.grid=a.grid;row.grid_key=a.key;
+    const reading=gridReading(a.grid,a.key,a.feature?.properties||state.stats[a.grid]?.[a.key]);
+    Object.assign(row,{shade_source:reading.source,shade_formation:state.formation,shade_metric:state.metric,
+      shade_value:reading.value,shade_unit:reading.unit,shade_wells:reading.wells,shade_status:reading.label,
+      grid_scope:"Legacy whole-cell fields across all formations. Group well counts can overlap. The area analysis has separate reporting and eligibility screens."});
+    if(selectedInterval()){
+      row.recovery_interval=$("formation").selectedOptions[0]?.text;
+      row.recovery_catalog_choice=state.formation;
+      row.recovery_context="GO-TECH exact annual pool, API and county. Cumulative oil bbl 1993-01 to 2026-10 including partial. Current bbl/month for three positive months Aug-Oct 2026. Separate legacy grid fields cover all formations.";
+      addSourceFields(row,selectedGridStats(a.grid)[a.key]||{},"interval_");
+    }
+    addSourceFields(row,JSON.parse(JSON.stringify(state.stats[a.grid]?.[a.key]||{},(k,v)=>/^fit_|eur|remaining_life/i.test(k)?undefined:v)),"grid_");
+    if(includeSeries && state.series[a.grid]?.[a.key]){
+      row.series_axis_start=state["axis_"+a.grid];
+      const old=state.series[a.grid][a.key], labels=monthLabels(row.series_axis_start,Math.max(old.oil?.length??0,old.gas?.length??0));
+      const end=labels.findIndex(x=>x>"2026-10"), n=end<0?labels.length:end;
+      const bins=v=>(v||[]).slice(0,n).map(x=>x>0?x:null);
+      row.series={oil:bins(old.oil),gas:bins(old.gas)};
+      row.series_scope="Legacy positive reported-bin sums for all cell formations. Nulls lack zero/nonreport distinction. Area fits use separate screened archives and a separate JSON download.";
+
+    }
+  }
+  if(a.kind==="wells"){
+    const p=a.point;
+    if(p?.manual){addSourceFields(row,p.manual,"manual_");if(p.official)row.manual_effective_status=NMManualWells.shownStatus(p);return row;}
+    row.api_normalized=a.api;
+    if(p){
+      const keys=["longitude","latitude","api","name","type","status","operator","county","ulstr","spud_date","spud_year","measured_depth_ft","tvd_ft","directional"];
+      keys.forEach((k,i)=>{row["ocd_"+k]=p[i]??null;});
+    }
+    const w=summaries.get(a.api);
+    row.gotech_summary_available=!!w;
+    addSourceFields(row,w,"gotech_");
+    const idle=idleMap?.[a.api];
+    row.idle_record_available=!!idle;
+    addSourceFields(row,idle,"idle_");
+  }
+  return row;
+}
+function selectionFromLayer(kind,l){
+  if(kind==="wells"){
+    const p=l.wellPoint; return {kind,point:p,api:String(p[2]).replace(/-/g,"")};
+  }
+  if(kind==="grid") return {kind,grid:state.grid,key:l.feature.properties.key,feature:l.feature};
+  return {kind,feature:l.feature};
+}
+function matchingSelections(spec,terms){
+  const kind=spec[0],out=[];
+  spec[2].eachLayer(l=>{
+    const info=describeListFeature(kind,l);
+    if(info && matchesList(info[0],terms)) out.push(selectionFromLayer(kind,l));
+  });
+  return out;
+}
+function csvCell(value){
+  if(value==null) return '""';
+  let t=typeof value==="object"?JSON.stringify(value):String(value);
+  // Protect spreadsheet users from formula interpretation in text fields.
+  if(typeof value==="string" && /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(t)) t="'"+t;
+  return '"'+t.replace(/"/g,'""')+'"';
+}
+function csvParts(rows){
+  const keys=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+  const parts=["\uFEFF",keys.map(csvCell).join(",")+"\r\n"];
+  for(const row of rows) parts.push(keys.map(k=>csvCell(row[k])).join(",")+"\r\n");
+  return parts;
+}
+function downloadCsv(rows, name){
+  const href=URL.createObjectURL(new Blob(csvParts(rows),{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");
+  a.href=href; a.download=name; document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(href),60000);
+}
+function csvLabel(kind){return kind==="grid"?state.grid:kind;}
+$("exportLayer").addEventListener("click",async ()=>{
+  syncGridControls();
+  const kind=$("layerListChoice").value,spec=activeSpecs().find(r=>r[0]===kind);
+  if(!spec) return;
+  const value=$("layerListFilterOn").checked?$("layerListQuery").value.trim():"";
+  const snapshot=matchingSelections(spec,listTerms(value));
+  if(!snapshot.length){$("listExportResult").textContent="No matches to export.";return;}
+  const scope=spec[1]+(value?' matching "'+value+'"':" (no text filter)");
+  $("listExportResult").textContent="Preparing "+snapshot.length.toLocaleString("en-US")+" records: "+scope+".";
+  try {
+    if(kind==="wells") await Promise.all([ensureSummary(),ensureIdle()]);
+    const lookup=getSummaryLookup();
+    downloadCsv(snapshot.map(a=>rowFromSelection(a,lookup)),"new-mexico-"+csvLabel(kind)+"-filtered.csv");
+    $("listExportResult").textContent="CSV download started: "+snapshot.length.toLocaleString("en-US")+" records from "+scope+".";
+  } catch(error){$("listExportResult").textContent="CSV not exported: "+String(error.message||error);}
+});
+$("exportDetail").addEventListener("click",async ()=>{
+  syncGridControls();
+  const target=selectedForCsv,gridState=target?.kind==="grid"?JSON.stringify([state.formation,state.metric,$("fCounty").value]):null;
+  let chosen=target;
+  if(!chosen) return;
+  if(chosen.kind==="grid" && !chosen.feature){
+    let match=null;
+    state.layers[chosen.grid]?.eachLayer(l=>{if(l.feature.properties.key===chosen.key) match=l.feature;});
+    if(match) chosen={...chosen,feature:match};
+  }
+  try{
+    if(chosen.kind==="wells") await Promise.all([ensureSummary(),ensureIdle()]);
+    if(chosen.kind==="grid") await ensureSeries(chosen.grid);
+    if(chosen.kind==="grid")syncGridControls();
+    if(selectedForCsv!==target||gridState!==null&&gridState!==JSON.stringify([state.formation,state.metric,$("fCounty").value]))return;
+    const id=chosen.api||chosen.key||chosen.feature?.properties?.nr||"selected";
+    const filename="new-mexico-"+String(id).replace(/[^a-z0-9_-]+/gi,"-")+".csv";
+    downloadCsv([rowFromSelection(chosen,getSummaryLookup(),true)],filename);
+    $("detailExportResult").textContent="CSV download started: 1 selected "+chosen.kind+" record.";
+  }catch(error){$("detailExportResult").textContent="CSV not exported: "+String(error.message||error);}
+});
+
+function chooseCounty(name,layer){
+  if(!NMCountyNames.includes(name))return;
+  if($("fCounty").value!==name){
+    $("fCounty").value=name;
+    $("fCounty").dispatchEvent(new Event("change"));
+  }
+  clearPick();beginDetail();nmCurrentGrid=null;
+  if(!layer)state.layers.counties.eachLayer(l=>{if(l.feature.properties.name===name+" County")layer=l;});
+  chooseExport(layer?{kind:"county",feature:layer.feature}:null);
+  $("detail").textContent=name+" County · Feature CSV contains the county boundary only.";
+  nmArea.select("county",name);
+  if(layer)map.fitBounds(layer.getBounds(),{animate:false});
+  revealDetail();
+}
+/* ---------- wiring ---------- */
+// Form restoration can occur without a change event. Read the complete selection
+// together on startup, navigation and edits, before styling or using a grid layer.
+const gridRadios=[...document.querySelectorAll('input[name="grid"]')];
+const gridFields={formation:$("formation"),metric:$("metric"),county:$("fCounty")};
+const gridRadio=()=>gridRadios.find(r=>r.checked);
+function rememberGrid(){
+ // Keep navigation history and the next visit in sync. Save PLSS keys and inputs only.
+ try{
+  const grid={grid:state.grid,metric:state.metric,formation:state.formation,county:state.gridCounty,
+    label:gridFields.formation.selectedOptions[0].textContent};
+  const township=$("fTwp").value,section=$("fSec").value;
+  const key=section?township+" S"+section:township;
+  const active=!!key&&selectedForCsv?.kind==="grid"&&selectedForCsv.grid===grid.grid&&selectedForCsv.key===key;
+  grid.location={township,section,active};
+  if(active&&nmArea?.isGrid())grid.location.settings={
+   phase:$("areaPhase").value,length:$("areaLength").value,end:$("areaEnd").value,
+   pool:$("areaPool").value,fit:$("areaAuto").checked
+  };
+  nmPrefs.save("grid",grid);
+  if(JSON.stringify(history.state?.newMexicoGridV1)!==JSON.stringify(grid))
+    history.replaceState({...history.state,newMexicoGridV1:grid},"");
+ }catch{/* Some local-file hosts only support native form restoration. */}
+}
+function gridEntry(){return history.state?.newMexicoGridV1||nmPrefs.read("grid");}
+function restoreGridControls(){
+ const entry=gridEntry();
+ if(!Object.keys(entry).length)return;
+ const radio=gridRadios.find(r=>r.value===entry.grid);
+ if(radio)radio.checked=true;
+ for(const [key,el] of Object.entries(gridFields)){
+  if(key==="formation"){
+   const names=String(entry.formation||"").startsWith("multi:")?entry.formation.slice(6).split("|"):[];
+   const valid=names.filter(v=>Array.from(el.options).some(o=>o.value===v));
+   window._nmMultiFormations=valid.length>1?valid:null;
+   if(valid.length){el.value=valid.length>1?"All":valid[0];continue;}
+  }
+  const opt=Array.from(el.options).find(o=>o.value===entry[key]);
+  if(opt)el.value=opt.value;
+  else el.selectedIndex=0;
+ }
+}
+function syncGridControls(event){
+ const initial=state.grid===null;
+ const radio=gridRadio()||gridRadios[0];
+ if(!radio.checked)radio.checked=true;
+ for(const el of Object.values(gridFields))if(el.selectedIndex<0)el.selectedIndex=0;
+ const _multiSel=window._nmMultiFormations;
+ const grid=radio.value,formation=(_multiSel&&_multiSel.length>1?"multi:"+_multiSel.join("|"):gridFields.formation.value),metric=gridFields.metric.value,county=gridFields.county.value;
+ const scopeChange=state.grid!==grid,formationChange=state.formation!==formation,countyChange=state.gridCounty!==county;
+ const changed=scopeChange||formationChange||countyChange||state.metric!==metric;
+ const explicit=event?.type==="change";
+ const areaChoice=$("areaFormation");
+ if(areaChoice&&areaChoice.value!==formation)areaChoice.value=formation;
+ if(!changed&&!explicit)return;
+ if(changed){
+  clearPick();stopHover();
+  if(scopeChange&&!initial){
+   if(gridRadios.includes(event?.target)){$("fSec").value="";nmQueueWellMatch();}
+   clearAreaGrid();
+   map.removeLayer(state.layers[state.grid]);
+  }
+  Object.assign(state,{grid,formation,metric,gridCounty:county});
+  if(scopeChange){
+   if(!state.layers[grid])buildGrid(grid);
+   state.layers[grid].addTo(map);
+  }
+  intervalNote();styleGrid();
+  if(scopeChange||countyChange)refreshOnLayers();
+  if(countyChange){
+    nmSymbols.syncFacilities();
+   $("areaCounty").disabled=!county;
+   $("areaCounty").textContent=county?"Analyze all of "+county+" County":"Select a county above to analyze it";
+   if(!initial&&$("lyWells").checked)toggleWells(true);
+   if(!initial)nmNotifyWellFilters(); // Also covers county restored from browser history.
+  }
+ }
+ const updateFormation=formationChange||event?.target===gridFields.formation;
+ if(updateFormation)gridFields.formation.dispatchEvent(new Event("gridformation"));
+ if(!nmArea)return;
+ if(countyChange&&nmArea.isCounty()){
+  if(county)chooseCounty(county);
+  else{beginDetail();chooseExport(null);$("detail").textContent="Choose one county for a county fit.";}
+ }else if(updateFormation||countyChange)nmArea.refresh();
+ if(explicit)rememberGrid();
+}
+gridFields.formation.addEventListener("change",e=>{if(e.isTrusted)window._nmMultiFormations=null;});
+window.NMFormationSelection={
+ get(){return window._nmMultiFormations&&window._nmMultiFormations.length>1?[...window._nmMultiFormations]:(state.formation==="All"?[]:[state.formation]);},
+ set(list){
+  const clean=[...new Set((list||[]).filter(v=>v&&v!=="All"))];
+  if(clean.length===0){window._nmMultiFormations=null;gridFields.formation.value="All";}
+  else if(clean.length===1){window._nmMultiFormations=null;gridFields.formation.value=clean[0];}
+  else{window._nmMultiFormations=clean;gridFields.formation.value="All";}
+  syncGridControls({type:"change",target:gridFields.formation});
+ },
+ labelOf:formationLabelOf
+};
+for(const el of [...gridRadios,...Object.values(gridFields)])el.addEventListener("change",syncGridControls);
+function restoreGridEntry(){
+ const apply=()=>{
+  restoreGridControls();syncGridControls();
+  if(nmArea)restoreGridLocation();
+ };
+ apply();
+ // The browser can finish restoring form fields after pageshow or popstate.
+ // Re-read the current entry so a newer selection always wins.
+ setTimeout(apply,0);
+}
+window.addEventListener("pageshow",restoreGridEntry);
+window.addEventListener("popstate",restoreGridEntry);
+window.addEventListener("focus",()=>syncGridControls());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncGridControls();});
+for(const id of ["fStatus","fIdle","fSpud"])$(id).addEventListener("change",()=>{
+  if($("lyWells").checked)toggleWells(true);
+});
+
+// Use the section inventory, including partial townships and nonstandard numbers.
+const townshipKeys=new Set(),sectionByKey=new Map(),sectionsByTownship=new Map();
+function nmGridChoices(){
+ const all=nmTownshipGeometry(window.NM_TOWNSHIPS)?.features||[];
+ for(const f of all)if(f.properties?.key)townshipKeys.add(f.properties.key);
+ $("fTwp").replaceChildren(new Option("Select township.",""),...[...townshipKeys].sort().map(k=>new Option(k,k)));
+ const numbers=new Set();
+ for(const {properties:p} of window.NM_SECTIONS?.features||[]){
+  const township=p.twp,section=String(p.sec);
+  if(!townshipKeys.has(township)||p.key!==township+" S"+section)continue;
+  sectionByKey.set(p.key,{township,section});
+  if(!sectionsByTownship.has(township))sectionsByTownship.set(township,new Set());
+  sectionsByTownship.get(township).add(section);numbers.add(section);
+ }
+ // Older entries have only the browser's saved form values. Keep the possible
+ // values hidden during parsing until the browser supplies the parent township.
+ for(const n of [...numbers].sort((a,b)=>a-b)){
+  const option=new Option(n,n);option.hidden=true;$("fSec").add(option);
+ }
+}
+function nmSectionChoices(section=""){
+ const key=$("fTwp").value,menu=$("fSec"),options=sectionsByTownship.get(key);
+ if(menu.dataset.township!==key||menu.options.length!==(options?.size||0)+1){
+  const choices=[...(options||[])].sort((a,b)=>a-b);
+  menu.replaceChildren(new Option("Any section",""),...choices.map(n=>new Option(n,n)));
+  menu.dataset.township=key;
+ }
+ menu.value=options?.has(section)?section:"";
+}
+function setGridMenus(township,section){
+ $("fTwp").value=townshipKeys.has(township)?township:"";
+ nmSectionChoices(section);
+ nmQueueWellMatch();
+}
+function restoreGridLocation(){
+ const saved=gridEntry().location;
+ const t=saved?saved.township:$("fTwp").value;
+ const n=saved?saved.section:$("fSec").value;
+ const valid=townshipKeys.has(t)&&(!n||sectionsByTownship.get(t)?.has(n));
+ setGridMenus(t,n);
+ const grid=n?"sections":"townships",key=n?t+" S"+n:t;
+ // Never reinterpret an invalid section as the whole township. A context
+ // retained while viewing a well or county is not an active grid selection.
+ if(!valid||grid!==state.grid||(saved&&!saved.active)){
+   if(selectedForCsv?.kind==="grid")clearAreaGrid();
+   return;
+ }
+ if(selectedForCsv?.kind==="grid"&&selectedForCsv.grid===grid&&selectedForCsv.key===key)return;
+ clearPick();stopHover();
+ showCell(grid,key,false,saved||{});
+}
+function clearAreaGrid(){
+  if(!nmArea?.isGrid()&&selectedForCsv?.kind!=="grid")return;
+  beginDetail();chooseExport(null);nmCurrentGrid=null;
+  $("detail").textContent="Select a grid cell to inspect its history.";
+}
+function nmGoToGrid(){
+  clearPick();
+  const t=$("fTwp").value;if(!t){clearAreaGrid();rememberGrid();nmQueueWellMatch();return;}
+  const s=$("fSec").value, grid=s?"sections":"townships", key=s?t+" S"+s:t;
+  gridRadios.find(r=>r.value===grid).checked=true;
+  syncGridControls();
+  showCell(grid,key);
+}
+$("fTwp").addEventListener("change",()=>{nmSectionChoices();nmGoToGrid();});
+$("fSec").addEventListener("change",nmGoToGrid);
+$("lyWells").addEventListener("change", e=> toggleWells(e.target.checked));
+$("lyBottomHole").addEventListener("change",()=>nmSymbols.syncParts(wellsLayer));
+// Wells and facilities are off by default. Synced once the page is up; the browser may first restore a switch as it was left.
+window.addEventListener("pageshow",()=>setTimeout(()=>{
+  nmSymbols.syncFacilities();nmSyncWellSearch();
+  if($("lyWells").checked!==!!(wellsLayer&&map.hasLayer(wellsLayer)))toggleWells($("lyWells").checked);
+  else nmSymbols.syncParts(wellsLayer);
+  nmNotifyWellFilters();
+},0));
+$("fIdleBand").addEventListener("change", ()=>{
+  if($("fIdle").checked && $("lyWells").checked) toggleWells(true);
+});
+for(const id of ["fWellDate","fWellFrom","fWellTo"])$(id).addEventListener("change",nmApplyWellDates);
+$("clearWellDates").onclick=()=>{
+  $("fWellFrom").value=$("fWellTo").value="";
+  return nmApplyWellDates();
+};
+// Run after the date handlers update nmDateRange, even when Wells is off.
+for(const id of ["fCounty","fStatus","fSpud","fIdle","fIdleBand","fWellDate","fWellFrom","fWellTo"])
+  $(id).addEventListener("change",nmNotifyWellFilters);
+$("clearWellDates").addEventListener("click",nmNotifyWellFilters);
+$("lyCounty").addEventListener("change", e=>{ const l=state.layers.counties;
+  if(l) e.target.checked? l.addTo(map) : map.removeLayer(l); });
+const nmCaseSources=new Map(), nmCaseFiles=new Map(), nmCaseSync=new Map(), nmCaseSlots=new Map(), nmCasePanels=new Map();
+function nmClearHidden(kinds){
+  clearPick();stopHover();
+  if(kinds.has(selectedForCsv?.kind)){beginDetail();chooseExport(null);$("detail").textContent="Selected feature is hidden by the current layer switches. Select a visible feature, or search an API for its source record.";}
+}
+const nmWellSwitchSync=NMSublayers.panel($("nmWellSublayers"),["status","type","direction"],{
+  context:"map2d",enabled:()=>["lyWells","lyLongVo","lyStartupRank"].some(nmLayerOn)
+});
+for(const id of ["lyLongVo","lyStartupRank"])$(id).addEventListener("change",nmWellSwitchSync);
+let nmBlm;
+async function caseToggle(id, globalName, file, color, slot){
+  const checkbox=$(id);let seq=0;
+  nmCaseSlots.set(slot,checkbox);
+  nmCaseSources.set(slot,()=>window[globalName]);
+  nmCaseFiles.set(slot,"data/"+file);
+  const update=async (filterChanged=false)=>{
+    const ticket=++seq,shown=checkbox.checked&&nmBlm.on();
+    nmCasePanels.get(slot)?.();
+    if(!shown||filterChanged){
+      if(state.layers[slot])map.removeLayer(state.layers[slot]);
+      if(!shown||(selectedForCsv?.kind===slot&&!nmCaseVisible(slot,selectedForCsv.feature?.properties)))nmClearHidden(new Set([slot]));
+      if(filterChanged)delete state.layers[slot];
+    }
+    if(!shown)return;
+    try{
+      const layer=state.layers[slot]||await loadCaseLayer(globalName,file,color,slot);
+      if(ticket!==seq||!checkbox.checked||!nmBlm.on())return;
+      state.layers[slot]=layer;layer.addTo(map);
+    }catch(e){if(ticket===seq)$("status").textContent="Could not load "+slot+" layer. Toggle the layer to retry.";}
+  };
+  nmCaseSync.set(slot,update);
+  checkbox.addEventListener("change",()=>update());
+}
+caseToggle("lyLeases","NM_LEASES","leases.js","#7a3b06","leases");
+caseToggle("lyAgree","NM_AGREEMENTS","agreements.js","#5b2d8e","agreements");
+caseToggle("lyPA","NM_PARTICIPATING","participating.js","#0b6e6e","participating");
+caseToggle("lyROW","NM_RIGHTS_OF_WAY","rights-of-way.js","#d48806","row");
+caseToggle("lyMinMat","NM_MINERAL_MATERIALS","mineral-materials.js","#a0512d","minmat");
+caseToggle("lyNonEnergy","NM_NON_ENERGY","non-energy-leasables.js","#e7298a","nonenergy");
+caseToggle("lyAcq","NM_ACQUISITIONS","acquisitions.js","#1b9e77","acq");
+caseToggle("lyLPE","NM_LUA_LPE","lua-lpe.js","#7570b3","lpe");
+caseToggle("lyMining","NM_MINING_CLAIMS","mining-claims.js","#e6ab02","mining");
+caseToggle("lyGeothermal","NM_GEOTHERMAL","geothermal.js","#d95f02","geothermal");
+caseToggle("lyLocatable","NM_LOCATABLE_PLANS","locatable-plans.js","#66a61e","locatable");
+const nmBlmRows=[...nmCaseSlots.values()].map(x=>x.closest("label")), nmBlmAt=document.createElement("div");
+nmBlmRows[0].before(nmBlmAt);nmBlm=NMSublayers.group(nmBlmAt,"BLM cases",nmBlmRows,()=>{for(const f of nmCaseSync.values())f();window.NMLeasePickUI?.refreshSearch();});
+for(const slot of ["leases","agreements"]){
+ const host=document.createElement("div");nmCaseSlots.get(slot).closest("label").after(host);
+ nmCasePanels.set(slot,NMSublayers.panel(host,slot==="agreements"?[slot,"agkind"]:[slot],{context:"map2d",enabled:()=>nmBlm.on()&&nmCaseSlots.get(slot).checked}));
+}
+NMSublayers.watch(key=>{
+ if(nmCaseSync.has(key)||key==="agkind"){clearPick();stopHover();nmCaseSync.get(key==="agkind"?"agreements":key)(true);}
+ else{
+   if($("lyWells").checked){clearPick();stopHover();toggleWells(true);}
+   nmNotifyWellFilters();
+ }
+});
+
+(function init(){
+  if(window.NM_STATUS_COUNTS){
+    const sc = window.NM_STATUS_COUNTS;
+    const order = Object.keys(sc).sort((a,b)=> sc[b].total - sc[a].total);
+    $("fStatus").innerHTML = `<option value="">Any status</option>` + order.map(s=>
+      `<option value="${s}">${s} — ${fmt(sc[s].total)}</option>`).join("");
+  }
+  const countyStatus=()=>{
+    const c=$("fCounty").value;
+    for(const opt of $("fStatus").options) if(opt.value) opt.textContent=opt.value+" — "+fmt(window.NM_STATUS_COUNTS[opt.value]?.[c||"total"]??0);
+  };
+  $("fCounty").addEventListener("change",()=>{
+    countyStatus();
+    const c=$("fCounty").value;
+    if(!c)map.fitBounds(state.layers.counties.getBounds(),{animate:false});
+    else state.layers.counties.eachLayer(l=>{if(l.feature.properties.name===c+" County")map.fitBounds(l.getBounds(),{animate:false})});
+  });
+  queueMicrotask(countyStatus);
+  state.layers.counties = L.geoJSON(window.NM_COUNTIES,
+    {interactive:false, style:{weight:2,color:"#444",fillOpacity:0}}).addTo(map);
+  nmGridChoices();
+  for(const id of ["fStatus","fIdle","fIdleBand","fSpud","areaAuto","layerListFilterOn","q","fmSearch"]){
+    const field=$(id),saved=nmSavedMap[id],flag=field.type==="checkbox";
+    if(flag){if(typeof saved==="boolean")field.checked=saved;}
+    else if(typeof saved==="string"&&(!field.options||[...field.options].some(o=>o.value===saved)))field.value=saved;
+    const save=()=>nmPrefs.save("map",{[id]:flag?field.checked:field.value});
+    field.addEventListener("change",save);
+    if(id==="q"||id==="fmSearch"){
+      field.addEventListener("input",save);
+      $(id+"Clear").addEventListener("click",()=>nmPrefs.save("map",{[id]:""}));
+    }
+  }
+  nmSyncPicked();nmSyncHiddenWells();nmSyncIsolation(0);
+if(window.NMIntervals){
+ const group=document.createElement("optgroup");group.label="Recovery · reporting intervals";
+ for(const [v,name] of NMIntervals.choices)group.append(new Option("Recovery · "+name,v));
+ $("formation").append(group);
+}
+  // Build section centroids for the well card's section link, even on a
+  // township launch. Only the chosen grid is attached to the map.
+  buildGrid("sections");
+  restoreGridControls();
+  const loc=gridEntry().location;
+  if(loc)setGridMenus(loc.township,loc.section);
+  syncGridControls();
+  nmLastWellFilters=nmWellFilterInputs();
+  if(!$("lyCounty").checked)map.removeLayer(state.layers.counties);
+  if(nmHasCamera)map.setView([nmCamera.lat,nmCamera.lng],nmCamera.zoom,{animate:false,reset:true});
+  else map.fitBounds(state.layers.counties.getBounds());
+})();
+</script>
+<script src="OSE-Overlay-QA/integrated-ose.js"></script>
+<script src="OSE-Overlay-QA/public-ose-mount.js"></script>
+<script src="Integrated-Map-QA/online-ocd.js"></script>
+
+<script src="Integrated-Map-QA/location-evidence.js"></script>
+<link rel="stylesheet" href="point-details.css"><script src="point-details.js"></script>
+
+<script>
+(function(){
+ const label=$("nmActiveEvidence");
+ const nativeWellSelection=showWell;
+ const selectionPane=map.createPane("nmWellSelection");
+ selectionPane.style.zIndex="660";selectionPane.style.pointerEvents="none";
+ nmLocation=window.NMLocationEvidence.mount({map,L,loadScript,getSections:()=>window.NM_SECTIONS,
+  getSummary:id=>(state.summaryByApi||{})[String(id).replace(/-/g,"")],
+  detail:()=>$("detail"),reveal:revealDetail,visible:()=>$("lyWells").checked,pointVisible:nmWellVisible,wellBounds:nmSymbols.wellBounds});
+ showWell=async (id,fromRank=false,preferredPhase=null,exactPoint=null)=>{
+    const point=exactPoint||wellsByApi?.[id];
+    if(exactPoint&&!nmPassesWellDate(exactPoint))return;
+    if(point?.manual)return NMManualUI.open(point);
+   const version=beginDetail(false,fromRank);
+   chooseExport(null);$("detail").textContent="Loading well "+id+"…";
+   await ensureSummary(); if(version!==detailVersion)return;
+   return nmLocation.show(()=>nativeWellSelection(id,fromRank,preferredPhase,exactPoint),[id],{version:()=>detailVersion});
+ };
+ try{
+  nmIntegrated=window.NMIntegratedLayers?.mount({
+   map,L,panel:$("nmEvidenceCards"),loadScript,
+   getGridFeature:()=>nmCurrentGrid,
+   getGridMode:()=>state.grid,
+   getSurfaceTownships:()=>nmTownshipGeometry(window.NM_TOWNSHIPS),
+   onPointChoicesChanged:()=>{clearPick();stopHover();},
+   onFormationChoicesChanged:()=>{
+    if(pickedFeatures.some(hit=>hit.kind?.startsWith("formation-")))clearPick();
+    stopHover();
+   },
+   onLayers:xs=>{clearPick();stopHover();label.textContent=xs.length?"Evidence on: "+xs.join(" · "):"Evidence overlays off."; const under=xs.some(x=>x==="Formation surface faces"||x==="Formation interval contours");if(under!==nmEvidenceSurfaceActive){nmEvidenceSurfaceActive=under;styleGrid();}},
+   report:(content,row)=>{
+    beginDetail(true);
+    $("detail").replaceChildren();
+    if(content instanceof Node)$("detail").append(content);else $("detail").textContent=String(content);
+    chooseExport(row?{kind:"evidence",api:row.api10||row.api,raw:row}:null);
+    revealDetail();
+   },
+   download:(rows,name)=>{downloadCsv(rows,name);label.textContent="Local CSV download started: "+rows.length.toLocaleString()+" records.";}
+  });
+  if(!document.querySelector(".leaflet-control-scale"))L.control.scale({metric:true,imperial:true}).addTo(map);
+ } catch(error){label.textContent="Evidence modules could not start: "+error.message;}
+})();
+</script>
+
+<link rel="stylesheet" href="startup-rank.css">
+<script src="startup-rank.js"></script>
+<script>
+const nmRankPickKey=api=>String(api).replace(/^(\d{2})(\d{3})(\d{5})$/,"$1-$2-$3");
+window.NMStartupRankLayer=NMStartupRank.mount({map,L,loadScript,
+ wellRecord:api=>wellsByApi[String(api).replace(/-/g,"")],
+ wellFilterSnapshot:NMWellFilterWatch.snapshot,watchWellFilter:NMWellFilterWatch.subscribe,
+ isPicked:api=>nmPickedWells.has(nmRankPickKey(api)),
+ watchPicked(fn){nmPickedListeners.add(fn);return ()=>nmPickedListeners.delete(fn);},
+ addPicked(apis){
+  if(!nmLayerOn("lyStartupRank"))return;
+  for(const api of apis)nmPickedWells.add(nmRankPickKey(api));
+  nmPickedChanged(nmLayerOn("lyWells"));
+ },
+ locationIndex:async()=>{
+ await ensureWellsPts();
+ return (api,county)=>{
+  if(duplicateOfficialAPIs.has(api))return null;
+  const point=wellsByApi[api];
+  if(!point||point[7]!==county||!NMCountyNames.includes(county)||!Number.isFinite(point[0])||!Number.isFinite(point[1]))return null;
+  return [point[1],point[0]];
+ };
+},showWell:id=>showWell(id,true),selectStartup:id=>showWell(id,true)});</script>
+<script>
+$("startupRankBody").querySelector(".startup-list").addEventListener("click",()=>clearPick(),true);
+function nmClearRankingDetail(){
+  if(rankingDetail){
+    beginDetail();chooseExport(null);$("detail").textContent=nmLayerOn("lyStartupRank")
+      ?"Select a ranking result to review its history.":"Startup-rate ranking is off.";
+  }
+  if(pickedFeatures.some(h=>h.kind==="startup-rank"))clearPick();
+  stopHover();
+}
+for(const type of ["input","change","toggle"])$("startupRankPanel").addEventListener(type,nmClearRankingDetail);
+$("lyStartupRank").addEventListener("change",nmClearRankingDetail);
+NMWellFilterWatch.subscribe(nmClearRankingDetail);
+</script>
+<script src="official-well-links.js"></script>
+<script src="dca-history.js"></script>
+<script src="dca-math.js"></script>
+<script src="dca-treatment.js"></script>
+<script src="unassigned.js"></script><script src="nm-volume.js"></script><script src="pane-drag.js"></script><script src="production-chart.js"></script>
+<link rel="stylesheet" href="pool-review.css"><script src="pool-review.js"></script>
+<script src="area-model.js"></script><script src="area-history.js"></script>
+<script src="area-ui.js"></script>
+<script>
+nmArea=window.NMAreaUI.mount({
+  summary:async()=>{await ensureSummary();return state.wellsSummary;},
+  goWell:(id,phase)=>{clearPick();showWell(id,false,phase);},reveal:revealDetail
+});
+$("areaCounty").onclick=()=>{ $("areaAuto").checked=true;chooseCounty($("fCounty").value); };
+syncGridControls();
+</script>
+
+<script src="dca-ui.js"></script><script>nmDca=window.LeaEddyDcaUX?.attach($("dca-box"));</script><link rel="stylesheet" href="surface-link/surface-link.css"><script src="surface-link/surface-link.js"></script>
+
+
+
+
+
+<script>
+(()=>{
+ const side=document.querySelector("#side"), bar=document.createElement("div");bar.className="nm-view-switcher";
+
+ const locate=(lat,lon,api)=>{
+  if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+  clearPick();map.setView([lat,lon],14);
+  if(api&&/^\d{10}$/.test(api))showWell(api).catch(()=>{});
+ };
+ window.NMReviewLocate=locate;
+ const contour=window.LeaEddyContours?.mount({loadScript,townships:()=>nmTownshipGeometry(window.NM_TOWNSHIPS),locate});
+ window.NMContourWorkbench=contour;
+ const buttons=[
+ ];
+ for(const [title,act] of buttons){const b=document.createElement("button");b.type="button";b.textContent=title;b.addEventListener("click",act);bar.append(b);}
+ const intro=side.querySelector(".sub"),sources=document.createElement("details");
+ sources.className="nm-sources";sources.innerHTML="<summary>Data sources & limitations</summary>";
+ intro.replaceWith(sources);sources.append(intro);
+ const wb=side.querySelector(".wb-open");if(wb)bar.append(wb);
+ side.querySelector(".qa-tag").after(bar);
+ const gridJump=$("fTwp"),secJump=$("fSec"),county=$("fCounty");
+ const jumps=document.createElement("div");jumps.className="nm-jumps";
+ jumps.append(gridJump.previousElementSibling,secJump.previousElementSibling,gridJump,secJump);
+ $("results").after(jumps);
+ jumps.firstChild.textContent="Township / range";
+ jumps.after(county.previousElementSibling,county,$("areaCounty"));
+
+ $("areaCounty").after($("startupRankPanel"));
+ // Keep a single status selector alongside the existing multi-select sublayers.
+ const status=$("fStatus"),filterTitle=status.previousElementSibling.previousElementSibling;
+ if(filterTitle.tagName==="H3")filterTitle.textContent="Well filters";
+
+ const choice=new URLSearchParams(location.search).get("view");
+ // Preserve an open viewer across application restarts. Explicit launch links
+ // still take precedence. Closing a viewer clears only its own open flag.
+ 
+})();
+</script>
+<script>
+// Data freshness line. Display only: reads update-data/data-status.js, stores nothing.
+(()=>{
+ const bar=document.querySelector("#side .nm-view-switcher");if(!bar)return;
+ const status=typeof NM_DATA_STATUS==="undefined"?null:NM_DATA_STATUS,wells=status?.wells||{};
+ const day={month:"short",day:"numeric",year:"numeric"};
+ const show=(iso,options)=>new Date(iso).toLocaleString("en-US",options).replace(/\u202f/g," ");
+ const result=status?.last_result,done=wells.last_success;
+ let text="Well data as of the Dec 31, 2026 pull · auto-refresh pending";
+ if(result&&result!=="ok")text=`Refresh ${result==="offline"?"offline":"failed"} — showing well data as of ${done?show(done,day):"the Dec 31, 2026 pull"}`;
+ else if(done)text=`Well data current as of ${show(done,{...day,hour:"numeric",minute:"2-digit"})} · ${Number(wells.count).toLocaleString("en-US")} wells (OCD public inventory)`;
+ const line=document.createElement("div");line.id="dataFreshnessLine";
+ line.style.cssText="font:11px/1.45 system-ui;color:#6b7280;margin:0 0 8px;text-align:center";
+ line.append(text,document.createElement("br"),"GO-TECH through Oct 2026 where available");
+ bar.after(line);
+})();
+</script>
+<script src="point-size.js"></script>
+<script>(function(){const r=document.getElementById("ptSizeRange"),v=document.getElementById("ptSizeVal"),dec=document.getElementById("ptSizeDec"),inc=document.getElementById("ptSizeInc");function sync(sc){const s=Number(sc)||1;if(r)r.value=s.toFixed(1);if(v)v.textContent=s.toFixed(1)+"×";if(typeof wellsLayer!=="undefined"&&wellsLayer&&wellsLayer.eachLayer){wellsLayer.eachLayer(m=>{if(m._nmBaseRadius&&typeof m.setRadius==="function")m.setRadius(m._nmBaseRadius*s);});}}if(window.NMPointSize){sync(window.NMPointSize.getScale());r?.addEventListener("input",()=>window.NMPointSize.setScale(r.value));dec?.addEventListener("click",()=>window.NMPointSize.step(-0.2));inc?.addEventListener("click",()=>window.NMPointSize.step(0.2));window.addEventListener("nm-point-size-change",e=>sync(e?.detail?.scale));}})();</script>
+
+<script>
+// Full PLSS formation-surface overlay and per-formation surface table.
+try{window.NMPlssOverlayUI=window.NMPlssSurfaceOverlay?.mount({map,L,
+ // While the overlay is drawn the production cells fade (same rule as the faces layer) so the section shading reads through.
+ onDrawn:on=>{on=!!on;if(on!==nmPlssOverlayActive){nmPlssOverlayActive=on;styleGrid();}}});}
+catch(err){const b=document.getElementById("nmPlssOverlayBox");if(b){b.hidden=false;b.textContent="PLSS overlay could not start: "+(err.message||err);}}
+// Color transitions: this map's own saved choice, for the grid shading and the formation surfaces.
+{const sel=$("m2ColorTransitions"),store=window.NMMapStates.map2d,three=window.NMMapStates.map3d;
+ const active=()=>nmIntegrated?.mode?.()==="map"||!nmIntegrated?store:three;
+ const label=sel.title;
+ const sync=()=>{sel.value=String(active().get().colorBands);sel.title=active()===store?label:"Color transitions for this map’s 3D view";};
+ sync();
+ window.addEventListener("nm-main-view",sync);
+ three.subscribe(sync);
+ sel.addEventListener("change",()=>active().set({colorBands:Number(sel.value)},"main-map"));
+ store.subscribe(({changed})=>{
+  if(changed.includes("colorBands")){sync();styleGrid();}
+  if(changed.includes("colorBands")||changed.includes("overlay"))window.NMMapExtras?.renderLegend?.();
+ });
+ window.addEventListener("nm-ref-faces-change",styleGrid);
+ $("lyFaces").addEventListener("change",styleGrid);
+}
+// Reset settings: this sidebar serves the 2D map and its own 3D view, so the button resets the one on screen.
+{const reset=$("nmResetSettings"),view=()=>(nmIntegrated?.mode?.()||"map")==="map"?"map2d":"map3d";
+ const sync=()=>{reset.title=view()==="map2d"?"Return the 2D map to its default settings and reload. My wells and My leases & agreements are kept. Other views are not changed"
+  :"Return this map’s 3D view to its default settings and reload. The 2D map and the other views are not changed";};
+ sync();window.addEventListener("nm-main-view",sync);
+ reset.addEventListener("click",()=>window.NMResetSettings(view(),reset));
+}
+// Only the separate evidence controls request source picks on the 2D map.
+window.NMGeoPointsUI=window.NMGeologyPoints?.mountLayer({map,L,note:document.getElementById("nmGeoPointsNote"),onChange:()=>window.NMMapExtras?.renderLegend?.()});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+ restoreGridControls();syncGridControls();
+ // On older entries Chrome supplies both native selections between load
+ // and pageshow. Keep their hidden candidate values until that handoff.
+  if(gridEntry().location)restoreGridLocation();
+},{once:true});
+for(const id of ["areaPhase","areaLength","areaEnd","areaPool","areaAuto","areaEnabled","areaLatest"]){
+ $(id).addEventListener(id==="areaLatest"?"click":"change",()=>{if(nmArea.isGrid())rememberGrid();});
+}
+</script>
+<script src="map2d-panels.js"></script>
+<script>window.NMMap2DPanelsUI=window.NMMap2DPanels.mount({map,getState:()=>state,styleGrid});</script>
+<script src="map-click-panel.js?v=20261231-nm1"></script>
+<script>
+// Addendum A–C mount. Accessors reuse the map's own data, readings and detail views.
+// The case-record call of a map click, shared with the lease & agreement search.
+const nmOpenCase=(kind,feature)=>{
+  clearPick();beginDetail();const p=feature?.properties||{};
+  if(kind==="stateLease"){
+   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+   $("detail").innerHTML="<b>State lease (NM SLO)</b><table>"+[["Lease number",p.id],["Lessee (OGRID name)",p.lessee],["OGRID",p.ogrid],["Acreage",p.acres],["Status",p.status],["Effective date",p.eff]]
+    .filter(r=>r[1]!=null&&r[1]!=="").map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>").join("")+"</table>";
+   chooseExport(null);
+  }else{$("detail").innerHTML="<b>"+(CASE_SLOTS.find(([slot])=>slot===kind)?.[1]||"BLM case")+"</b>"+casePopup(p);chooseExport({kind,feature});}
+  revealDetail();
+};
+// Fit a case opened from the map, unless all of it is in view at a readable size.
+function nmFitCase(feature){
+  const bounds=L.geoJSON(feature).getBounds();
+  if(!bounds.isValid())return;
+  const size=map.getSize(),a=map.latLngToContainerPoint(bounds.getNorthWest()),b=map.latLngToContainerPoint(bounds.getSouthEast());
+  if(map.getBounds().contains(bounds)&&(map.getZoom()>=14||Math.max(b.x-a.x,b.y-a.y)>=Math.min(size.x,size.y)/8))return;
+  map.fitBounds(bounds,{maxZoom:14});
+}
+// Is a BLM category, or one of its records, on the map: master switch, layer checkbox and disposition sublayer.
+const nmCaseOn=(slot,p)=>nmBlm.on()&&nmCaseSlots.get(slot)?.checked&&
+   (!p||!["leases","agreements"].includes(slot)||nmCaseVisible(slot,p));
+window.NMClickPanelUI=window.NMClickPanel.mount({map,L,loadScript:nmLoadCaseFile,
+ townships:()=>nmTownshipGeometry(window.NM_TOWNSHIPS),
+ pickAt:pt=>pickAt(pt,true),
+ caseKinds:CASE_SLOTS.map(c=>c[0]),
+ caseLabels:Object.fromEntries(CASE_SLOTS),
+ caseData:slot=>nmCaseSources.get(slot)?.(),
+ caseOn:nmCaseOn,
+ wellFilter:()=>nmWellVisible,
+ wellActions:nmWellActions,
+ appendPermitDate:(table,p)=>{window.NMLongVo?.attribution(table,p);return nmAppendPermitDate(table,p);},
+ surface:()=>nmIntegrated?.activeSurface?.()||null,
+ gridInfo:(sec,twp,view="map2d")=>{
+  // The geology views have no production filter. Read the original section total
+  // without applying or updating the 2D map's grid, county or formation controls.
+  if(view!=="map2d"){
+   const p=sec?.properties;
+   if(!p?.key||p.grid_binding_status)return null;
+   const cell=state.stats.sections[p.key],oil=cell?.cum_oil,wells=cell?.wells;
+   return {metric:"Cumulative oil (bbl)",label:"Section "+p.key,source:"GO-TECH · All formations",
+    value:Number.isFinite(oil)&&oil>0?fmt(oil)+" bbl cumulative oil":"No supported positive cumulative oil · unshaded",
+    count:wells==null?"":fmt(wells)+" indexed well"+(wells===1?"":"s")};
+  }
+  syncGridControls();
+  const grid=state.grid,key=grid==="sections"?sec?.properties?.key:(twp?.properties?.key||sec?.properties?.twp);
+  const layer=state.layers[grid];if(!key||!layer)return null;
+  let props=null;layer.eachLayer(l=>{if(l.feature?.properties?.key===key)props=l.feature.properties;});
+  if(!props||props.grid_binding_status||($("fCounty").value&&props.county!==$("fCounty").value))return null;
+  const r=gridReading(grid,key,props);
+  return {metric:$("metric").selectedOptions[0]?.textContent||state.metric,label:(grid==="sections"?"Section ":"Township ")+key,
+   value:r.label,count:r.count,source:r.source,layerOn:map.hasLayer(layer),open:()=>{clearPick();showCell(grid,key,false);}};
+ },
+ wells:async(ll,lp)=>{
+  const on=$("lyWells").checked&&wellsLayer&&map.hasLayer(wellsLayer);
+  if(!on)return null;
+  const pts=[];wellsLayer.eachLayer(m=>{if(m.wellPoint)pts.push(m.wellPoint);});
+  // Click/tap target grows with the drawn well marker: drawn radius (3 px x point-size scale) + 4 px; = 7 px at the default 1.0x.
+  const at=[];let best=null;const k=Math.PI/180,hitPx=3*(window.NMPointSize?.getScale?.()||1)+4;
+  for(const p of pts){
+   if(!Number.isFinite(p[0])||!Number.isFinite(p[1])||Math.abs(p[1]-ll.lat)>0.05||Math.abs(p[0]-ll.lng)>0.06)continue;
+   const m=6371008.8*Math.hypot((p[0]-ll.lng)*k*Math.cos((p[1]+ll.lat)*k/2),(p[1]-ll.lat)*k);
+   const q=map.latLngToLayerPoint([p[1],p[0]]),px=Math.hypot(q.x-lp.x,q.y-lp.y);
+   if(px<=hitPx)at.push({p,m,px});
+   if(!best||m<best.m)best={p,m};
+  }
+   // A hit on any segment or endpoint belongs to its surface API. Do not
+   // constrain it to the surface proximity window used for nearest wells.
+   const surfaces=new Set(at.map(w=>w.p[2]));
+   at.push(...nmSymbols.wellHits(lp));
+   at.sort((a,b)=>a.px-b.px);
+   const byApi=new Map();
+   for(const w of at){
+    const api=w.p[2];
+    if(!byApi.has(api))byApi.set(api,{...w,partsOnly:!surfaces.has(api)});
+   }
+  const note=(at.some(w=>w.p.manual)||(!at.length&&best?.p.manual))?"Displayed Wells layer · manual entries are labeled MANUAL.":"Source: OCD well inventory · displayed Wells layer, current filters.";
+   return at.length?{at:true,list:[...byApi.values()],note}:best?{at:false,list:[best],note:note+" No well marker at the click; nearest within about 5 km shown."}:null;
+ },
+ openWell:(id,p)=>{clearPick();showWell(id,false,null,p);},
+ wellOpened:api=>nmSymbols.openWell(api,"panel"),
+ geoPointsAt:pt=>{const seen=new Set();return [...(window.NMGeoPointsUI?.at(pt)||[]),...(window.NMReferenceStage?.geoPoints?.(pt)||[])].filter(p=>!seen.has(p.id)&&seen.add(p.id));},
+ wellSummary:async api=>{await ensureSummary();return (state.summaryByApi||{})[api]||null;},
+ wellPoints:async()=>{await ensureWellsPts();return wellsPts||[];},
+ openCase:(kind,feature)=>{nmOpenCase(kind,feature);nmFitCase(feature);}
+});
+nmLayersControl.addBaseLayer(window.NMClickPanelUI.ownershipBase,"Surface ownership (BLM SMA, plain background)");
+</script>
+<script src="state-leases.js"></script>
+<script>
+// State leases (NM SLO) mount: lazy layer + click-panel provider; rows open the sidebar Detail.
+window.NMStateLeasesUI=window.NMStateLeases.mount({map,L,loadScript:nmLoadCaseFile,panel:window.NMClickPanelUI,
+ detail:{show:html=>{clearPick();beginDetail();$("detail").innerHTML=html;chooseExport(null);revealDetail();}}});
+</script>
+<script src="lease-pick.js"></script>
+<script>
+// Lease & agreement search: same data files, globals and record call as the map layers; switches no layer.
+// The points rule: a category that is off is not searched, not selected and not drawn. A BLM category is on while both its
+// checkbox and "Show BLM cases" are on. State leases are not part of that group: their own checkbox decides.
+const nmCaseSearchBoxes={leases:"lyLeases",agreements:"lyAgree",participating:"lyPA",row:"lyROW",minmat:"lyMinMat",nonenergy:"lyNonEnergy",
+ acq:"lyAcq",lpe:"lyLPE",mining:"lyMining",geothermal:"lyGeothermal",locatable:"lyLocatable",stateLease:"lyStateLeases"};
+window.NMLeasePickUI=window.NMLeasePick.mount({host:$("nmCasePick"),map,L,prefs:nmPrefs,slots:CASE_SLOTS,open:nmOpenCase,download:downloadCsv,
+ loadCases:async slot=>{const data=nmCaseSources.get(slot);if(!data())await nmLoadCaseFile(nmCaseFiles.get(slot));return data();},
+ loadStateLeases:()=>window.NMStateLeasesUI.ensure(),layerOn:slot=>nmCaseSlots.has(slot)?!!nmCaseOn(slot):nmLayerOn(nmCaseSearchBoxes[slot]),
+ openPanel:latlng=>window.NMClickPanelUI.open({latlng,layerPoint:map.latLngToLayerPoint(latlng)})});
+for(const id of Object.values(nmCaseSearchBoxes))$(id)?.addEventListener("change",()=>window.NMLeasePickUI.refreshSearch());
+// "Select area": drag one rectangle on the 2D map to add what lies in it to the two pick lists.
+// A well counts by its surface point, a case by the center of its bounds. Only layers that are on take part (the layerOn
+// test of the search above). Wells also respect the date range, independent of display filters.
+async function nmSelectArea(bounds){
+ const wells=new Set(),failed=[];
+ if(nmLayerOn("lyWells")){
+  try{
+   await ensureWellsPts();
+   if(nmLayerOn("lyWells"))for(const p of wellsPts)if(p[2]&&nmWellVisible(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&bounds.contains([p[1],p[0]]))wells.add(p[2]);
+  }catch{failed.push("wells");}
+  if(wells.size){for(const api of wells)nmPickedWells.add(api);nmPickedChanged(true);}
+ }
+ const cases=await window.NMLeasePickUI.selectInBounds(bounds);failed.push(...cases.failed);
+ $("status").textContent="Area selection: "+fmt(wells.size)+(wells.size===1?" well, ":" wells, ")+fmt(cases.found)+(cases.found===1?" lease / case":" leases / cases")+
+  " from the layers that are on."+(failed.length?" Could not load: "+failed.join(", ")+".":"");
+}
+(()=>{
+ const box=map.getContainer(),control=L.control({position:"topleft"}),button=document.createElement("button");
+ button.type="button";button.id="nmAreaButton";button.textContent="Select area";button.setAttribute("aria-pressed","false");
+ button.title="Drag a rectangle to add the wells, leases and cases of the layers that are on to your lists. Esc cancels";
+ control.onAdd=()=>{const bar=L.DomUtil.create("div","leaflet-bar nm-area-tool");bar.append(button);L.DomEvent.disableClickPropagation(bar);return bar;};
+ control.addTo(map);
+ let start=null,rect=null,down=false; // down outlives an Esc, so the end of that drag is not taken for a map click
+ const drop=()=>{start=null;if(rect){map.removeLayer(rect);rect=null;}};
+ function arm(on){
+  if(on===nmAreaArmed)return;
+  nmAreaArmed=on;drop();stopHover();
+  button.setAttribute("aria-pressed",String(on));
+  for(const handler of [map.dragging,map.boxZoom])on?handler.disable():handler.enable();
+  box.style.touchAction=on?"none":"";
+ }
+ // The pointer position, kept inside the map: nothing out of view is selected.
+ const at=e=>{const p=map.mouseEventToContainerPoint(e),s=map.getSize();return map.containerPointToLatLng([Math.max(0,Math.min(s.x,p.x)),Math.max(0,Math.min(s.y,p.y))]);};
+ button.onclick=()=>arm(!nmAreaArmed);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")arm(false);});
+ box.addEventListener("pointerdown",e=>{
+  if(!nmAreaArmed||!e.isPrimary||e.button!==0||!(e.target===box||e.target.closest(".leaflet-map-pane")))return;
+  down=true;start={x:e.clientX,y:e.clientY,latlng:at(e)};
+  box.setPointerCapture(e.pointerId);
+ });
+ box.addEventListener("pointermove",e=>{
+  if(!start||!e.isPrimary||(!rect&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<4))return;
+  const bounds=L.latLngBounds(start.latlng,at(e));
+  if(rect)rect.setBounds(bounds);
+  else rect=L.rectangle(bounds,{pane:"nmClickPin",interactive:false,color:"#125565",weight:2,dashArray:"5 4",fillColor:"#197282",fillOpacity:.12}).addTo(map);
+ });
+ function finish(e){
+  if(!down||!e.isPrimary)return;
+  down=false;
+  // Plain taps still reach the point tools while Select area is armed.
+  if(start&&!rect&&e.type==="pointerup"&&(nmCoordinateClick||nmAngleClick)){drop();return;}
+  // The browser sends a click after the drag. It must not open the click panel.
+  const stop=x=>x.stopImmediatePropagation();
+  box.addEventListener("click",stop,true);setTimeout(()=>box.removeEventListener("click",stop,true),0);
+  const bounds=e.type==="pointerup"&&rect?.getBounds();
+  drop();
+  if(!bounds)return; // a plain click or a cancelled drag selects nothing
+  arm(false);nmSelectArea(bounds);
+ }
+ box.addEventListener("pointerup",finish);box.addEventListener("pointercancel",finish);
+})();
+</script>
+
+<link rel="stylesheet" href="autofit-eur.css"><script src="autofit-eur-v2.js"></script>
+<script>
+// Auto-fit EUR v2 mount (AUTOFIT-TASK.md + Amendments 1-5). The panel follows the existing well (nmDca) and section/township
+// (nmArea) selections by wrapping their calls; the gated decline card itself is unchanged. Group views (section, township, lease,
+// agreement, county, operator) open graph-first in the movable "Auto-fit DCA" pane.
+window.NMAutofitUI=window.NMAutofitEUR.mount({after:$("dca-box"),loadScript,
+ wellsIn:async(grid,key)=>{await ensureSummary();return state.wellsSummary.filter(w=>grid==="sections"?w.sec_key===key:w.twp_key===key).map(w=>w.api);},
+ operatorOf:api=>(state.summaryByApi||{})[api]?.operator||null});
+(()=>{const ui=window.NMAutofitUI;
+ if(nmDca){const d=nmDca;nmDca=Object.freeze({...d,select(o){d.select(o);ui.selectWell(o?.api,!!o?.ambiguous);},clear(){d.clear();ui.clear();}});}
+ if(nmArea){const a=nmArea;nmArea={...a,clear(...x){ui.clear();return a.clear(...x);},select(g,k,s){const r=a.select(g,k,s);if(g==="sections"||g==="townships")ui.selectCell(g,k);return r;}};}
+})();
+// Grok relay leftovers (point-popup.js second panel, floating ownership box, operator-rank.js inline table) are no longer mounted:
+// one point panel only (map-click-panel.js), ownership categories live in the Layers panel, the operator ranking lives in autofit-eur-v2.js.
+window.nmShowPoint=function(){};
+</script>
+<link rel="stylesheet" href="map-legend.css">
+<script src="map-legend.js"></script>
+<script src="map-extras.js"></script>
+<script>window.NMMapExtras=window.NMMapExtrasModule.mount({map,L,state,styleGrid,loadScript,ramp,colorScale,metricVal,selectedGridStats,gridNumber,
+ statusColors:STATUS_COLORS,symbols:nmSymbols,wellsOn:()=>!!(wellsLayer&&map.hasLayer(wellsLayer)),gridOn:()=>!!(state.layers[state.grid]&&map.hasLayer(state.layers[state.grid])),
+ caseLayer:slot=>state.layers[slot],nmIntegrated:()=>nmIntegrated});</script>
+<script>
+// Restore controls after their data providers and the optional basemap have mounted.
+(()=>{
+ const bases={street:baseStreet,satellite:baseSat,none:nmNoBasemap,ownership:NMClickPanelUI.ownershipBase};
+ if(Object.hasOwn(bases,nmSavedMap.base)){
+   const chosen=bases[nmSavedMap.base];
+   for(const layer of Object.values(bases))if(layer!==chosen&&map.hasLayer(layer))map.removeLayer(layer);
+   if(!map.hasLayer(chosen))chosen.addTo(map);
+ }
+ map.on("baselayerchange",({layer})=>{
+   const base=Object.keys(bases).find(k=>bases[k]===layer);
+   if(base)nmPrefs.save("map",{base});
+ });
+ const saveCamera=()=>{
+   if(map.getContainer().hidden||!map.getContainer().clientWidth)return;
+   const {lat,lng}=map.getCenter();
+   nmPrefs.save("map",{camera:{lat,lng,zoom:map.getZoom()}});
+ };
+ // Invalidate after the saved sidebar width is applied, before using the saved center.
+ map.invalidateSize({pan:false});
+ if(nmHasCamera)map.setView([nmCamera.lat,nmCamera.lng],nmCamera.zoom,{animate:false,reset:true});
+ map.on("moveend",saveCamera);
+ for(const [slot,box] of nmCaseSlots)if(box.checked)nmCaseSync.get(slot)();
+ if($("lyStateLeases").checked)$("lyStateLeases").dispatchEvent(new Event("change"));
+ if(!$("lyProduction").checked)$("lyProduction").dispatchEvent(new Event("change"));
+ for(const id of ["q","fmSearch"])if($(id).value)$(id).dispatchEvent(new Event("input"));
+ const panels=nmPrefs.read("disclosures");
+ for(const d of document.querySelectorAll("#side details")){
+   if(d.dataset.sublayer||d.closest("#detail,#dca-box,#nm-3d-workbench,#nm-contour"))continue;
+   const key=d.id||d.querySelector(":scope > summary")?.textContent.trim();
+   if(!key)continue;
+   if(typeof panels[key]==="boolean")d.open=panels[key];
+   d.addEventListener("toggle",()=>nmPrefs.save("disclosures",{[key]:d.open}));
+ }
+ function finish(){
+   saveCamera();
+   nmPrefs.save("map",{areaAuto:$("areaAuto").checked});
+   if(!pendingList)rememberList();
+ }
+ window.addEventListener("pagehide",finish);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)finish();});
+ refreshOnLayers();
+})();
+</script>
+<script src="manual-wells.js"></script>
+<script src="measure-stick.js"></script>
+<script src="show-coordinates.js"></script>
+<script src="well-search.js"></script>
+<script>window.NMReferenceStage=window.NMReferenceStage||{wellStatus:async()=>null,geoPoints:()=>[],at:()=>[]};</script>
+<script src="no-capable-well.js?v=20261231-nm1"></script>
+<script src="spacing-units-layer.js"></script>
+<script>window.NMSpacingUnitsUI=window.NMSpacingUnits.mount({map});</script>
+</body>
+</html>

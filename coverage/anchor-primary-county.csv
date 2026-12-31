@@ -1,0 +1,12 @@
+﻿serial,kind,primaryCounty,counties,priorAreaMember,result,bucket
+NMNM105381349,LEASE,Chaves,Chaves,True,LISTED - CHECK,listed
+NMNM105395665,CA,Chaves,Chaves,True,LISTED - CHECK,listed
+NMNM105415522,UNIT,Chaves,Chaves|Lea,True,CHECK - SHUT-IN CAPABILITY,review
+NMNM105443229,LEASE,Roosevelt,Roosevelt,True,HELD BY PRODUCTION,held
+NMNM105477958,LEASE,Chaves,Chaves,True,LISTED - CHECK,listed
+NMNM105477959,LEASE,Chaves,Chaves,True,LISTED - CHECK,listed
+NMNM105478000,LEASE,Roosevelt,Roosevelt,True,LISTED - CHECK,listed
+NMNM105503885,LEASE,Roosevelt,Roosevelt,True,CHECK - SHUT-IN CAPABILITY,review
+NMNM105680673,LEASE,Chaves,Chaves,True,LISTED - CHECK,listed
+NMNM105691374,LEASE,Chaves,Chaves,True,CHECK - TERM END,held
+NMNM106350465,CA,Chaves,Chaves,True,LISTED - CHECK,listed

@@ -1,0 +1,1 @@
+window.NMFullArea.accept({"version":1,"manifest":"360e53d544bdeb80f11e85c1e30e5613fcd598f34b052579d4c4bdb2158673ab","county":"Guadalupe","cutoff":"2026-10","pools":["CUERVO HILL;PENNSYLVANIAN"],"rows":{"3001920138":"KAACAV6xbCkAAgcCg6UBCuRbErFcGp1NIrxDKqk/MvYt"}});

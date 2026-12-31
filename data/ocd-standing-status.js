@@ -1,0 +1,1 @@
+window.NM_OCD_STANDING_STATUS={"ok":false,"checkedAt":"2026-12-30T03:10:20Z","message":"Lea: Human verification required by OCD. Automatic export blocked. Eddy: Human verification required by OCD. Automatic export blocked.","asOf":"2026-12-29"};

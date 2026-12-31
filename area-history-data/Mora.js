@@ -1,0 +1,1 @@
+window.NMFullArea.accept({"version":1,"manifest":"360e53d544bdeb80f11e85c1e30e5613fcd598f34b052579d4c4bdb2158673ab","county":"Mora","cutoff":"2026-10","pools":["WAGON MOUND DAKOTA MORRISON (GAS)"],"rows":{"3003320037":"BwACAVqiAw==","3003320011":"CQACASLC6wE=","3003320020":"CQADASKNEw==","3003320036":"CQAEASIS","3003320040":"CQAFASK0LQ=="}});

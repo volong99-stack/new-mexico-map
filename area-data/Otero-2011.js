@@ -1,0 +1,1 @@
+window.NMAreaData.accept({"county":"Otero","year":2011,"cutoff":"2026-10","manifest":"360e53d544bdeb80f11e85c1e30e5613fcd598f34b052579d4c4bdb2158673ab","rows":{"3003520025":["WC;MORROW (GAS)","CIBOLA ENERGY CORP",2,["flag","flag","flag","flag","flag","flag","flag","flag","flag","flag","flag","flag"]]}});

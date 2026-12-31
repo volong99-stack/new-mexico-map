@@ -1,0 +1,21 @@
+.legend-card {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 40;
+  max-width: 280px;
+  background: #fff;
+  border: 1px solid #ccc;
+  font: 12px sans-serif;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #333;
+}
+
+.legend-card.collapsed .legend-body {
+  display: none;
+}

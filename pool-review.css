@@ -1,0 +1,24 @@
+.nm-cross,.nm-linked{display:block;flex:1 1 100%;min-width:0;max-width:100%;box-sizing:border-box;background:#f4f9f8;color:#153c41;padding:7px;margin:5px 0;font:12px/1.5 system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;border-radius:5px}
+.nm-cross summary,.nm-linked summary{cursor:pointer;color:#115761;font-weight:650}
+.nm-cross pre,.nm-linked pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.45 Consolas,monospace;max-height:340px;overflow:auto}
+.nm-stream{border-left:3px solid #35948f;padding:5px 7px;margin-bottom:4px;background:white}
+.nm-cross button,.nm-linked button,.nm-linked select{border:1px solid #91b7b8;border-radius:5px;padding:5px 7px;background:#fff;color:#13545a;cursor:pointer}
+.nm-cross button:hover,.nm-linked button:hover{background:#dcf1ed}
+.nm-linked .hc-frame{background:white}
+
+#side .nm-view-switcher{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:9px 0}
+#side .nm-view-switcher button{box-sizing:border-box;font:600 11.5px system-ui;white-space:normal;margin:0;padding:7px 4px;width:100%;min-height:34px;border-radius:5px;border:1px solid #9ab7ba;color:#105463;background:#f7faf9;text-align:center;cursor:pointer}
+#side .nm-view-switcher button:hover{background:#d9edeb}
+#side .nm-view-switcher button:nth-child(3){order:4}
+#side h1{margin:1px 0 4px}
+#side .nm-sources summary{cursor:pointer;font:12px system-ui;color:#42606a}
+#side .nm-sources{margin-bottom:6px}
+.nm-jumps{display:grid;grid-template-columns:1.5fr 1fr;gap:3px 7px;margin:5px 0}
+.pool-label{display:block;margin:4px 0}
+.pool-label select{width:100%;box-sizing:border-box}
+#side #startupRankPanel{margin-top:8px}
+#wellSpot:has(.nm-cross) .nm-cross{margin-bottom:0}
+
+.nm-cross .nm-geology-join,.lr-detail .nm-geology-join{color:#164355;background:#fff;color-scheme:light}
+
+#side .nm-view-switcher button:nth-child(2){grid-column:1/-1;order:5;min-height:25px;color:#52696b;background:transparent;border-color:transparent}
