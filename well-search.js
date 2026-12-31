@@ -36,12 +36,12 @@ if(wellClear){
   });
 }
 wellInput.addEventListener("focus",()=>{Promise.allSettled([ensureSummary(),ensureIdle(),ensureWellsPts()]);});
-wellInput.addEventListener("input",async()=>{
+async function refreshResults(){
   updateWellClear();
   dismissWells();
   const seq=wellRev,term=wellInput.value.trim(),q=textKey(term).replace(/-/g,"");
   const live=()=>seq===wellRev&&wellInput.value.trim()===term;
-  if(!term||q.length<3)return;
+  if(!term||q.length<3||!nmLayerOn("lyWells"))return;
   const records=tag(wellResults,"div","nm-search-wells");
   const pending=tag(wellResults,"div","muted","Searching local well records…");
   const [wellLoad]=await Promise.allSettled([Promise.all([ensureSummary(),ensureWellsPts()])]);
@@ -52,7 +52,7 @@ wellInput.addEventListener("input",async()=>{
     return;
   }
   searchWellRecords(q,records,(api,point)=>{
-    if(!live()||!records.isConnected)return;
+    if(!live()||!records.isConnected||!nmLayerOn("lyWells")||point&&!nmWellVisible(point))return;
     dismissWells();clearPick();showWell(api,false,null,point);
   });
   if(records.childElementCount){
@@ -61,7 +61,9 @@ wellInput.addEventListener("input",async()=>{
   }else{
     tag(wellResults,"div","muted","No matching wells.");
   }
-});
+}
+wellInput.addEventListener("input",refreshResults);
+wellInput.addEventListener("nm-results-refresh",refreshResults);
 function navigateWells(e){
   if(e.key==="Escape"){dismissWells();wellInput.focus({preventScroll:true});return;}
   const buttons=[...wellResults.querySelectorAll("button")];

@@ -1939,7 +1939,8 @@
         ncSavedScroll = body.scrollTop;
         ncPark();
       } else if (ncParked && !state.highlight && getMap()) {
-        state.highlight = ncParked.addTo(getMap());
+        if (highlightAllowed(ncParked.nmTarget)) state.highlight = ncParked.addTo(getMap());
+        else clearHighlight();
         ncParked = null;
       }
       showDisplay();
@@ -1961,10 +1962,34 @@
     state.highlight = null;
     ncPick(null);
   }
+  function highlightAllowed(target) {
+    if (!target) return false;
+    if (target.category === "idleRank") {
+      var id = String(target.api || "").replace(/-/g, "");
+      return typeof wellsByApi !== "undefined" && !!wellsByApi && nmWellVisible(wellsByApi[id]);
+    }
+    var slot = {leases:"leases", cas:"agreements", pas:"participating", unitChecks:"agreements"}[target.category];
+    return !!slot && typeof nmCaseOn === "function" && !!nmCaseOn(slot, target.feature.properties);
+  }
+  function syncHighlight() {
+    var layer = state.highlight || ncParked;
+    if (layer && !highlightAllowed(layer.nmTarget)) clearHighlight();
+  }
+  function admitHighlight(target, restoring) {
+    if (highlightAllowed(target)) return true;
+    clearHighlight();
+    if (!restoring) {
+      var label = {leases:"BLM leases",cas:"Agreements",pas:"Participating areas",unitChecks:"Agreements",idleRank:"Wells"}[target.category];
+      document.getElementById("status").textContent = "Map highlight hidden. Enable " + label + " and the matching sublayers and filters to locate this record.";
+    }
+    return false;
+  }
   function highlightFeature(feature, restoring) {
     var m = getMap();
     var Lf = getL();
     if (!m || !Lf || !feature) return;
+    var target = {category:state.current.category, feature:feature};
+    if (!admitHighlight(target, restoring)) return;
     if (!m.getPane("nmNoCapPane")) {
       m.createPane("nmNoCapPane");
       m.getPane("nmNoCapPane").style.zIndex = "650";
@@ -1975,6 +2000,7 @@
       pane: "nmNoCapPane",
       style: { color: "#d0006f", weight: 4, opacity: 1, fillColor: "#ff4fa3", fillOpacity: 0.28 }
     }).addTo(m);
+    state.highlight.nmTarget = target;
     try {
       if (restoring) return;
       var b = state.highlight.getBounds();
@@ -2837,6 +2863,8 @@
     var m = getMap();
     var Lf = getL();
     if (!m || !Lf || !row || row.lat == null || row.lng == null) return;
+    var target = {category:"idleRank", api:row.api};
+    if (!admitHighlight(target, restoring)) return;
     if (!m.getPane("nmNoCapPane")) {
       m.createPane("nmNoCapPane");
       m.getPane("nmNoCapPane").style.zIndex = "650";
@@ -2852,6 +2880,7 @@
       fillColor: "#ff4fa3",
       fillOpacity: 0.55
     }).addTo(m);
+    state.highlight.nmTarget = target;
     if (state.highlight) ncPick({category:"idleRank",api:row.api});
     if (restoring) return;
     try { m.setView([row.lat, row.lng], Math.max(m.getZoom() || 0, 14)); } catch (e) {}
@@ -3039,6 +3068,7 @@
   }
 
   root.NMNoCapableWell = {
+    syncHighlight: syncHighlight,
     mount: mount,
     run: runCategory,
     analyzeFeatures: analyzeFeatures,

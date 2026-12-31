@@ -24,7 +24,7 @@
 "use strict";
 const WINDOW=36,NMIN=30,R2MIN=0.5,DEMIN=0.05,DEMAX=0.80,HORIZONS=[10,20,30];
 const DMIN=-Math.log(1-0.05);
-const BITS=[[1,"No archive rows for this API in the packaged county archive."],[2,"No positive production reported through the anchor month."],
+const BITS=[[1,"CHECK · No archive rows for this API in the packaged county archive."],[2,"No positive production reported through the anchor month."],
  [4,"No positive production in the 36-month screening window."],[8,"Too few positive-production months: fewer than three in the window."],
  [16,"Too few positive-production months: fewer than 30 of the 36 months in the screening window."],[32,"Anchor month has no positive production (shut in, or not yet reported)."],
  [64,"No declining segment: the fitted trend is flat or rising."],[128,"Fit quality below the screen: R² under 0.50."],
@@ -646,7 +646,7 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
   const which=ctog.value,list=which==="both"?NMCountyNames:[which];
   for(const c of list){
    const apis=applyFilter(Object.keys(data.wells).filter(a=>NMApiCounties[a.slice(0,5)]===c));
-   if(!apis.length){el(cout,"p",c+" County · no matching archive APIs. Production unverified.");continue;}
+   if(!apis.length){el(cout,"p",c+" County · CHECK · No matching archive APIs. Production unverified.");continue;}
    const res=rollupFull(apis,data.wells,ext.wells,params);
    const h=el(cout,"h4",c+" County");h.dataset.county=c;
    const tb=casesTable(cout,res);tb.dataset.county=c;

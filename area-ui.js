@@ -147,7 +147,7 @@ function mount({summary,goWell,reveal}){
      draw(data,preferred||"month");
    }catch(e){
      if(current!==token)return;
-     empty();box.dataset.state="error";status.textContent="Area history unavailable. "+e.message;
+     empty();box.dataset.state="error";status.textContent="CHECK · Area history unavailable. "+e.message;
    }
  }
  function draw(data,preferred){
@@ -211,7 +211,7 @@ function mount({summary,goWell,reveal}){
      for(const warning of fit.warnings)el(box,"p",warning,"area-warn");
      const check=group(box,"Three-month check");
      el(check,"p","A separate curve uses the first "+fit.check.trained+" months. Over the final three, its RMSE was "+f(fit.check.rmse)+" "+rateUnit+" versus "+f(fit.check.baselineRMSE)+" "+rateUnit+" for the preceding three-month average. Membership uses all months, so this is a retrospective comparison.");
-   }else if(!fit.disabled)el(box,"p","Fit unavailable. "+fit.reason,"area-warn");
+   }else if(!fit.disabled)el(box,"p","CHECK · Fit unavailable. "+fit.reason,"area-warn");
    else el(box,"p","Turn on Auto-fit Arps to fit this fixed group.");
    if(first){
      const monthlyHistory=group(box,"Monthly source coverage · all available years");
@@ -227,7 +227,7 @@ function mount({summary,goWell,reveal}){
          for(const v of [x.month,x.legacy?f(x.reporters):f(x.reporters)+" / "+f(x.partialReporters),x.legacy?"—":f(x.volume),x.legacy?"—":f(x.partialVolume),x.legacy?f(x.volume):"—"])el(row,"td",v);
        }
      });
-   }else el(box,"p","No admissible positive source bins for these filters. No missing value was set to zero.");
+   }else el(box,"p","CHECK · No admissible positive source bins for these filters. No missing value was set to zero.");
    const pools=new Set(members.map(x=>x.pool)),ops=new Set(members.map(x=>opName(x.operator)));
    const formations=new Map();
    for(const r of members){

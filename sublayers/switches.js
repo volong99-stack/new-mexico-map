@@ -5,6 +5,9 @@ const inv=window.NMSublayerInventory, missing="— not recorded —";
 const kindColors={"Unit agreements":"#2166ac","Communitization agreements":"#d95f02","Other agreements":"#636363"};
 const statusColors={"Active":"#1a9850","New":"#2b7bbb","Temporary Abandonment":"#e08214","Temporary Abandonment (expired)":"#b35806","Plugged (site released)":"#8c8c8c","Plugged (not released)":"#542788","Zone Plugged (permanent)":"#4d4d4d","Zone Plugged (temporary)":"#4d4d4d","Cancelled":"#c9c9c9","Never Drilled":"#e5e5e5","Dry Hole":"#000","Reclamation Fund Approved":"#a65628","Reclamation Fund Pending":"#a65628"};
 const norm=v=>v===null||v===undefined||v===""?missing:String(v);
+// Keep source spellings in the records. Display one switch for each public category.
+const aliases={type:{C02:"CO2"},agreements:{AUTHORIZED:"Authorized",CLOSED:"Closed"}};
+const category=(k,v)=>aliases[k]?.[v]??norm(v);
 const views=[];
 // Share the inventory and colors. Each view owns its choices and listeners.
 function create(view="map2d",section="sublayers"){
@@ -12,10 +15,10 @@ const store=window.NMMapStates?.[view],saved=store?.read(section)||{};
 const states=new Map(), listeners=new Set(), syncs=[];
 // Save exclusions, so categories introduced by a later inventory start on.
 for(const k of Object.keys(inv)){
- const off=new Set(Array.isArray(saved[k])?saved[k]:[]);
+ const off=new Set(Array.isArray(saved[k])?saved[k].map(v=>category(k,v)):[]);
  states.set(k,new Set(Object.keys(inv[k]).filter(v=>!off.has(v))));
 }
-const selected=(key,v)=>states.get(key).has(key==="agreements"&&v==="AUTHORIZED"?"Authorized":norm(v));
+const selected=(key,v)=>states.get(key).has(category(key,v));
 const choice=(key,v)=>selected(key,v)||(v==null&&states.get(key).size===Object.keys(inv[key]).length);
 const allows=(status,type,dir)=>choice("status",status)&&choice("type",type)&&choice("direction",dir);
 const make=(parent,tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e;};
@@ -78,7 +81,7 @@ return {panel,group,watch,allows,choice,statusColors,inventory:inv};
 function recount(rows,held=[]){
  const added=[];
  for(const [key,at] of [["status",5],["type",4],["direction",13]]){
-  const n={};for(const p of rows){const v=norm(p[at]);n[v]=(n[v]||0)+1;}
+  const n={};for(const p of rows){const v=category(key,p[at]);n[v]=(n[v]||0)+1;}
   for(const v of Object.keys(inv[key]))inv[key][v]=n[v]||0;
   for(const v of Object.keys(n))if(!Object.hasOwn(inv[key],v)){inv[key][v]=n[v];added.push([key,v]);}
  }

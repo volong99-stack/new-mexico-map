@@ -407,7 +407,7 @@ function mount(api0){
    if(out.length>=limit)break;
    if(e.unit&&e.unit===exact)continue;
    const ok=terms.every(t=>e.tokens.has(t)||(compact===e.id&&terms.length===1));
-   const apiOk=/^\d{3}\s\d{3}\s\d{5}$/.test(q)&&e.tokens.has(compact);
+   const apiOk=/^\d{2}\s\d{3}\s\d{5}$/.test(q)&&e.tokens.has(compact);
    if(!ok&&!apiOk)continue;
    if(e.unit)out.push({kind:"unit",id:e.unit.id,status:e.unit.status,label:e.unit.type+" "+e.unit.id});
    else out.push({kind:"well",id:e.well.api,status:"well",label:e.well.name+" ("+e.well.api+")"});
@@ -418,7 +418,7 @@ function mount(api0){
   results.replaceChildren();
   if(!active()||!search.value.trim())return;
   const found=doSearch(search.value);
-  if(!found.length){const d=document.createElement("div");d.textContent="No matching spacing units or fallback wells.";results.append(d);return;}
+  if(!found.length){const d=document.createElement("div");d.textContent="CHECK · No matching spacing units or fallback wells in the regional file.";results.append(d);return;}
   for(const f of found){
    const b=document.createElement("button");b.type="button";b.style.cssText="display:block;width:100%;text-align:left;margin:2px 0;font-size:11px";
    b.textContent=f.label+(f.status==="partial"?" · partially drawn":f.status==="none"?" · not drawn (exception)":"");
@@ -460,7 +460,7 @@ function mount(api0){
    await ensure();
    if(token!==seq||!box.checked)return;
    if(!map.hasLayer(layer))layer.addTo(map);
-   note.textContent=data.counts.full.toLocaleString()+" fully drawn · "+data.counts.partial.toLocaleString()+" partially drawn · "+data.counts.none.toLocaleString()+
+   note.textContent="CHECK · The spacing and fallback files cover Lea and Eddy. Other counties are unverified. "+data.counts.full.toLocaleString()+" fully drawn · "+data.counts.partial.toLocaleString()+" partially drawn · "+data.counts.none.toLocaleString()+
     " not drawn. "+data.fallbackWells.length.toLocaleString()+" producing wells without a drawable unit are shown as teal paths; red marks bottom holes. Paths are display only.";
    renderSearch();
   }catch(e){

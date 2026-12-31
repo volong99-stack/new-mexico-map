@@ -81,12 +81,12 @@
 
   function sectionKey({ section, township, range }) {
     const s = /^S?(\d{1,3})$/i.exec(String(section).trim());
-    const t = /^T?\s*(\d{1,3}(?:\.\d+)?)\s*S?$/i.exec(String(township).trim());
-    const r = /^R?\s*(\d{1,3})\s*E?$/i.exec(String(range).trim());
+    const t = /^T?\s*(\d{1,3}(?:\.\d+)?)\s*([NS])?$/i.exec(String(township).trim());
+    const r = /^R?\s*(\d{1,3})\s*([EW])?$/i.exec(String(range).trim());
     if (!s || !t || !r || !+s[1] || !+t[1] || !+r[1]) {
-      throw new Error("Enter a section, south township and east range, e.g. 18, 26S, 31E.");
+      throw new Error("Enter a section, township (N or S) and range (E or W), e.g. 18, 26S, 31E.");
     }
-    return "T" + +t[1] + "S R" + +r[1] + "E S" + +s[1];
+    return "T" + +t[1] + (t[2]||"S").toUpperCase() + " R" + +r[1] + (r[2]||"E").toUpperCase() + " S" + +s[1];
   }
   function footage(value) {
     if (!/^(?:\d+\.?\d*|\.\d+)$/.test(String(value).trim()) || !Number.isFinite(+value)) {
@@ -206,14 +206,14 @@
   function locate(input) {
     const key = sectionKey(input);
     const f = global.NM_SECTIONS?.features.find(item => item.properties.key === key);
-    if (!f) throw new Error(key + " is not in the mapped sections. Check the location or use NAD 83.");
+    if (!f) throw new Error(key + " · CHECK · No mapped section for this key. Check the location or use NAD 83.");
     const ns = String(input.ns).trim().toUpperCase(), ew = String(input.ew).trim().toUpperCase();
     const v = /^(NORTH|FNL)$/.test(ns) ? "N" : /^(SOUTH|FSL)$/.test(ns) ? "S" : "";
     const h = /^(EAST|FEL)$/.test(ew) ? "E" : /^(WEST|FWL)$/.test(ew) ? "W" : "";
     if (!v || !h) throw new Error("Choose both the North/South and East/West lines.");
     const fy = footage(input.nsFeet), fx = footage(input.ewFeet);
     const plane = sectionPlane(f.geometry);
-    if (!plane) throw new Error("Incomplete section geometry for " + key + ". Use the NAD 83 coordinates.");
+    if (!plane) throw new Error("CHECK · Incomplete section geometry for " + key + ". Use the NAD 83 coordinates.");
     const {lat, lng, sx, sy, xy, edges} = plane;
 
     // Solve the two side-distance constraints together. Reject calls that

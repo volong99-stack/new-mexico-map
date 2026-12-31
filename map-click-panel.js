@@ -611,9 +611,9 @@ function mount(api){
   // Production and DCA of this one well
   if(d.api10&&d.showProduction){const Q=section("Well production and DCA · API "+d.api10,"wellprod"),w=d.summary;
    if(d.summaryError)none(Q,"production summary could not load: "+d.summaryError);
-   else if(!w)none(Q,"none — no GO-TECH production is recorded for this well");
-   else rows(Q,[["Cumulative",fmtN(w.cum_oil||0)+" bbl oil · "+fmtN(w.cum_gas||0)+" Mcf gas"],["Last 12 months",fmtN(w.oil12||0)+" bbl · "+fmtN(w.gas12||0)+" Mcf"],
-    ["Latest month",(w.last_ym||"—")+": "+fmtN(w.cur_oil||0)+" bbl · "+fmtN(w.cur_gas||0)+" Mcf"],["First month",w.first_ym],["Reporting group",(w.formations||[]).join(", ")]]);
+   else if(!w)none(Q,"CHECK · No matched GO-TECH production summary for this API.");
+   else rows(Q,[["Cumulative",(w.cum_oil==null?"CHECK · unavailable":fmtN(w.cum_oil))+" bbl oil · "+(w.cum_gas==null?"CHECK · unavailable":fmtN(w.cum_gas))+" Mcf gas"],["Last 12 months",(w.oil12==null?"CHECK · unavailable":fmtN(w.oil12))+" bbl · "+(w.gas12==null?"CHECK · unavailable":fmtN(w.gas12))+" Mcf"],
+    ["Last report / 3-mo avg",(w.last_ym||"—")+" · "+(w.cur_oil==null?"CHECK · unavailable":fmtN(w.cur_oil))+" bbl · "+(w.cur_gas==null?"CHECK · unavailable":fmtN(w.cur_gas))+" Mcf"],["First month",w.first_ym],["Reporting group",(w.formations||[]).join(", ")]]);
    if(AF&&w){const holder=el("div",null,null,Q);dcaBlock(holder,null,null,"well");
     AF.loadData().then(()=>{const X=AF._internals;holder.replaceChildren();dcaBlock(holder,{res:X.rollupFull([d.api10],X.data().wells,X.ext().wells,X.params()),horizon:AF.horizon(owner)},()=>{if(owner==="map2d")AF.selectWell(d.api10);AF.openWellPlot(d.api10,owner);},"well");}).catch(e=>{holder.textContent="Auto-fit unavailable: "+(e.message||e);});}
   }
@@ -676,7 +676,7 @@ function mount(api){
    cellBtn.dataset.cell=d.grid.label;
    if(cellKey&&AF){const holder=el("div",null,null,G);dcaBlock(holder,null,null,cellWhat);
     AF.summaryFor(cellKind,cellKey,owner).then(sm=>{holder.replaceChildren();dcaBlock(holder,sm,()=>{AF.selectCell(cellKind,cellKey,owner);},cellWhat);}).catch(e=>{holder.textContent="Auto-fit unavailable: "+(e.message||e);});}
-  }else none(G,"none — no production grid cell at this point");
+  }else none(G,"CHECK · No production grid cell at this point.");
   }
   for(const blk of opts.after||[])blk(body,helpers);
   // 8 Other enabled features
@@ -820,13 +820,16 @@ function mount(api){
   try{return L.geoJSON(f).getBounds().getCenter();}catch{return null;}
  }
  let hl=null;
+ $("lyProduction")?.addEventListener("change",()=>{
+  if(hl&&!$("lyProduction").checked){map.removeLayer(hl);hl=null;}
+ });
  async function showOnMap(latlng,{zoom=14}={}){
   const ll=L.latLng(latlng);
   map.setView(ll,Math.max(map.getZoom(),zoom),{animate:false});
   await new Promise(r=>setTimeout(r,60));
   lazyIdx();const sec=secIdx.find(ll.lng,ll.lat)[0];
   if(hl){map.removeLayer(hl);hl=null;}
-  if(sec)hl=L.geoJSON(sec,{pane:"nmClickPin",interactive:false,style:{color:"#c2410c",weight:3,dashArray:"6 4",fill:true,fillColor:"#f97316",fillOpacity:.08}}).addTo(map);
+  if(sec&&$("lyProduction")?.checked)hl=L.geoJSON(sec,{pane:"nmClickPin",interactive:false,style:{color:"#c2410c",weight:3,dashArray:"6 4",fill:true,fillColor:"#f97316",fillOpacity:.08}}).addTo(map);
   await open({latlng:ll,layerPoint:map.latLngToLayerPoint(ll)});
   return sec?.properties?.key||null;
  }

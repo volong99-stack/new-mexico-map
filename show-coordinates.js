@@ -93,6 +93,9 @@
     group("NAD 83 · New Mexico State Plane, East Zone · US survey feet", [
       ["Easting", feet.format(easting)], ["Northing", feet.format(northing)]
     ]);
+    if (!["Lea","Eddy"].includes(section?.county)) {
+      group("CHECK · Only the reference East Zone projection is shown. Confirm the local zone before using survey feet.", []);
+    }
     if (section) {
       const { ul, section: number, township, range, county } = section;
       const where = `Section ${number} · T${township} · R${range} · ${county} County`;
@@ -100,10 +103,10 @@
         group(`PLSS · Unit ${ul} · ${where}`, ["fnl", "fsl", "fel", "fwl"].map(key =>
           [key.toUpperCase(), section[key].toLocaleString("en-US") + " ft"]));
       } else {
-        group(`PLSS · ${where}. Unit and calls unavailable for this partial section.`, []);
+        group(`PLSS · ${where}. CHECK · Unit and calls unavailable for this partial section.`, []);
       }
     } else {
-      group("PLSS: outside the mapped section coverage", []);
+      group("CHECK · Outside the mapped PLSS section coverage", []);
     }
     if (!pin.parentNode) {
       pane.append(pin, readout);

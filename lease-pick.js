@@ -76,6 +76,7 @@ function css(){
    openPanel(latlng) = the map's own click panel at that point (optional). */
 function mount(api){
  const {host,map,L,prefs}=api,layerOn=api.layerOn||(()=>true);
+ const visible=e=>layerOn(e.slot,e.feature.properties);
  css();
  const sources=new Map([...api.slots.map(([slot,label])=>[slot,{slot,label,load:()=>api.loadCases(slot)}]),
   ["stateLease",{slot:"stateLease",label:"State lease",load:api.loadStateLeases}]]);
@@ -135,7 +136,8 @@ function mount(api){
  // ---------- highlight, zoom, record ----------
  let outline=null,outlined=null; // outlined: the record opened last. Its outline is drawn only while its category is on
  function paintOutline(){
-  const on=!!outlined&&layerOn(outlined.slot);
+  const on=!!outlined&&visible(outlined);
+  if(!on)outlined=null;
   if(outline&&!on){map.removeLayer(outline);outline=null;}
   if(on&&!outline)outline=shapeOf(outlined).addTo(map);
  }
@@ -146,6 +148,7 @@ function mount(api){
  // Same outline as the click panel's own highlight. Its pane passes clicks through.
  const shapeOf=e=>L.geoJSON(e.feature,{pane:"nmClickPin",interactive:false,style:{color:"#c2410c",weight:3,dashArray:"6 4",fill:true,fillColor:"#f97316",fillOpacity:.08}});
  function openEntry(e,withPanel){
+  if(!visible(e))return;
   api.open(e.slot,e.feature); // beginDetail() inside this call clears the previous outline
   if(!e.polygon)return;
   const bounds=shapeOf(e).getBounds();
@@ -159,6 +162,10 @@ function mount(api){
  // A case layer switched on mid-selection. Leaflet also fires this for every single shape and
  // marker added, the outlines below included, so anything but a whole case layer is ignored.
  map.on("layeradd",e=>{if(!rendering&&showOnly&&picked.size&&isCaseLayer(e.layer))renderSelection(false);});
+ map.on("layerremove",e=>{
+  const g=e.layer;
+  if(suppressed.delete(g)&&g.resetStyle)g.eachLayer(s=>g.resetStyle(s));
+ });
  map.on("moveend zoomend",reassertSuppression);
  document.addEventListener("keydown",e=>{if(e.key==="Escape")clearHighlight();});
  const pointPanel=document.getElementById("mcp-panel");
@@ -172,6 +179,10 @@ function mount(api){
   el("span","muted",[e.disp||"No disposition on file",e.acres==null?"Acres not on file":acresText(e.acres),
    e.of>1?"record "+e.rec+" of "+e.of+" with this serial":null].filter(Boolean).join(" · "),b);
   if(!e.polygon)el("span","muted nm-case-nopoly",NO_POLYGON,b);
+  if(!visible(e)){
+   b.disabled=true; b.title="Turn on the layer and its sublayers to open this saved record.";
+   el("span","muted","Hidden by layer switches",b);
+  }
   b.onclick=()=>openEntry(e,withPanel);
   return b;
  }
@@ -225,7 +236,7 @@ function mount(api){
  }
  function addEntries(entries){
   const added=[];
-  for(const e of entries){if(picked.has(e.key))continue;picked.set(e.key,{slot:e.slot,nr:e.nr,n:e.n,fp:fingerprint(e)});added.push(e);}
+  for(const e of entries){if(!visible(e)||picked.has(e.key))continue;picked.set(e.key,{slot:e.slot,nr:e.nr,n:e.n,fp:fingerprint(e)});added.push(e);}
   if(!added.length){paintAddAll();return;}
   showOnly=true; // Adding turns "Show only my list" on: the map refreshes to the selection.
   pickedChanged();
@@ -239,12 +250,12 @@ function mount(api){
    if(!layerOn(src.slot))continue;
    try{await ensure(src);}catch{failed.push(src.label);continue;}
    for(const e of src.entries){
-    if(!e.polygon)continue;
+    if(!e.polygon||!visible(e))continue;
     const [w,s,r,t]=boxOf(e);
     if(bounds.contains([(s+t)/2,(w+r)/2]))hits.push(e);
    }
   }
-  const found=hits.filter(e=>layerOn(e.slot)); // a layer may have been switched off while files loaded
+  const found=hits.filter(visible); // a layer may have been switched off while files loaded
   addEntries(found);
   return {found:found.length,failed};
  }
@@ -263,7 +274,7 @@ function mount(api){
  function paintShowOnly(){showOnlyBox.checked=showOnly;showOnlyBox.disabled=!picked.size;}
  function pickedFeatures(onlyOn){
   const feats=[];
-  for(const key of picked.keys()){const e=byKey.get(key);if(e&&e.polygon&&(!onlyOn||layerOn(e.slot)))feats.push(e.feature);}
+  for(const key of picked.keys()){const e=byKey.get(key);if(e&&e.polygon&&(!onlyOn||visible(e)))feats.push(e.feature);}
   return feats;
  }
  // A case layer is recognised by its features: they are the very objects of the data files indexed
@@ -373,6 +384,7 @@ function mount(api){
   const exact=[],other=[],scroll=results.scrollTop;
   const searched=[...sources.values()].filter(s=>layerOn(s.slot)),off=[...sources.values()].filter(s=>!layerOn(s.slot)).map(s=>s.label);
   for(const src of searched)for(const e of src.entries||[]){
+   if(!visible(e))continue;
    if(e.qNr===q)exact.push(e);
    else if(e.qNr.includes(q)||e.qName.includes(q))other.push(e);
   }
@@ -382,7 +394,7 @@ function mount(api){
   for(const e of hits.slice(0,shown)){
    const row=el("div","nm-case-row",null,results);recordButton(e,row);
    const b=el("button","nm-pick",null,row);b.type="button";b.dataset.casePick=e.key;b.dataset.caseName=e.label+" "+(e.nr||e.name);
-   b.onclick=()=>{if(picked.delete(e.key))pickedChanged();else{picked.set(e.key,{slot:e.slot,nr:e.nr,n:e.n,fp:fingerprint(e)});showOnly=true;pickedChanged();}};
+   b.onclick=()=>{if(!visible(e))return;if(picked.delete(e.key))pickedChanged();else{picked.set(e.key,{slot:e.slot,nr:e.nr,n:e.n,fp:fingerprint(e)});showOnly=true;pickedChanged();}};
    paintPick(b);
   }
   if(hits.length>shown){const more=el("button","nm-pick nm-pick-all","Show "+Math.min(PAGE,hits.length-shown)+" more",results);more.type="button";more.onclick=()=>{shown+=PAGE;renderResults(q,loading);};}
@@ -410,7 +422,11 @@ function mount(api){
  input.addEventListener("input",()=>{clear.hidden=!input.value;queueSearch();});
  // A layer checkbox or the "Show BLM cases" switch changed. Records of a layer now off leave Add all and Remove all
  // at once, before the search reruns, and the outlines on the map follow.
- function refreshSearch(){currentHits=currentHits.filter(e=>layerOn(e.slot));paintAddAll();queueSearch();paintOutline();renderSelection(false);}
+ function refreshSearch(){
+  // Invalidate all old hit buttons immediately, including while a file is loading.
+  currentHits=[];results.replaceChildren();status.textContent="";paintAddAll();
+  queueSearch();paintOutline();renderList();
+ }
  clear.onclick=()=>{input.value="";clear.hidden=true;clearTimeout(timer);search();input.focus();};
 
  renderList();

@@ -201,7 +201,7 @@ function mount(host){
   const loc=mk(selected,"p","Checking exact OCD well location.");
   if(!index&&indexLoading)await indexLoading;if(here!==generation)return;
   const p=pointFor(r);
-  if(!p){loc.textContent="No unique verified OCD inventory point admitted by the location screen; well remains ranked without a map marker.";return;}
+  if(!p){loc.textContent="CHECK · No unique verified OCD inventory point admitted by the location screen. well remains ranked without a map marker.";return;}
   loc.textContent="OCD inventory point "+p[0]+", "+p[1]+" (well point; not bottomhole).";
   const marker=L.circleMarker(p,{radius:8,color:"#111d29",fillColor:color(),fillOpacity:.9,weight:2,interactive:false}).addTo(chosen);
   map.setView(p,Math.max(map.getZoom(),12),{animate:false});
@@ -231,7 +231,7 @@ function mount(host){
   const from=page*20,to=Math.min(rows.length,from+20),s=q.value.trim(),key=api(s),badID=/^[\d-]+$/.test(s)&&!exact(key);
   list.start=from+1;
   stat.textContent=rows.length?"Showing "+(from+1)+"-"+to+" of "+num(rows.length)+" qualified wells in this filter.":
-   rateError.textContent|| (badID?"Use exact New Mexico API-10. A longer UWI is not shortened.":"No qualified ranking rows for this filter. This does not establish zero production.");
+   rateError.textContent|| (badID?"Use exact New Mexico API-10. A longer UWI is not shortened.":"CHECK · No qualified ranking rows for this filter. This does not establish zero production.");
   if(!rows.length&&exact(key)&&!rateError.textContent){
    const k=metric.value;
    if(refs[k].some(x=>String(x.api)===key))stat.textContent+=" This API has a qualified row outside the active filters.";
