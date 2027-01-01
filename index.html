@@ -15,6 +15,11 @@
   #app{display:flex;height:100%}
   #side{width:340px;min-width:340px;overflow-y:auto;background:#f7f5f0;border-right:1px solid #d8d2c4;padding:14px 14px 30px;box-sizing:border-box}
   #map{flex:1}
+  #nmMapCredit{position:fixed;right:14px;bottom:32px;z-index:1300;display:grid;grid-template-columns:1fr auto;gap:3px 16px;align-items:center;padding:10px 10px 10px 14px;background:#fff;color:#17364a;border:1px solid #9fb3c2;border-left:4px solid #14695e;border-radius:6px;box-shadow:0 3px 12px #17364a40;font:14px/1.4 system-ui}
+  #nmMapCredit a{justify-self:start;color:#14695e;font-size:13px;font-weight:600;text-underline-offset:2px}
+  #nmMapCredit button{grid-area:1/2/3/3;align-self:start;width:26px;height:26px;border:0;border-radius:5px;background:transparent;color:#164e57;font:20px/1 system-ui;cursor:pointer}
+  #nmMapCredit button:hover{background:#eef4ee}
+  body:has(#nm-3d-workbench:not([hidden])) #nmMapCredit{z-index:6001}
   h1{font-size:17px;margin:0 0 2px;line-height:1.25}
   .sub{font-size:11.5px;color:#6b7280;margin-bottom:12px}
   h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#7a7261;margin:16px 0 6px}
@@ -243,9 +248,7 @@
     </div>
     <h3>Layers</h3>
     <label class="row" title="Show or hide wells, including their direction lines and bottom holes."><input type="checkbox" id="lyWells"> Wells (OCD &amp; manual, by status)</label>
-    <label style="display:none" class="row" style="margin-left:22px" title="Violet rings follow the well filters even when Wells is off. Search Long Vo, Long or Vo to add the matching wells to My wells."><input type="checkbox" id="lyLongVo" autocomplete="off"> Worked by Long Vo</label>
     <label style="display:none" class="row" style="margin-left:44px" title="Well Status Code on the All Wells list. Worked records with no matching NMOCD well, drawn at their own surface locations."><input type="checkbox" id="lyAllWellsStatus" checked autocomplete="off"> Permit</label>
-    <div style="display:none" id="lyLongVoNote" class="muted" style="font-size:11px;margin:0 0 4px 44px"></div>
     <details style="display:none" id="nmAutoOverlap" class="muted" style="font-size:11px;margin:0 0 4px 44px"><summary>Auto-overlap: waiting for the NMOCD wells</summary><div id="nmAutoOverlapLog" style="max-height:220px;overflow:auto;overflow-wrap:anywhere"></div></details>
     <label class="row" style="margin-left:22px"><input type="checkbox" id="lyStartupRank" checked autocomplete="off"> Startup-rate ranking</label>
     <label class="row" style="margin-left:22px" title="Diamonds mark bottom holes. Manual paths connect the surface, optional KOP (square), additional points (circles) and bottom hole in order. Zoom in for point names. Additional OCD bottom holes draw only while the record is open."><input type="checkbox" id="lyBottomHole" checked> Bottom hole + direction</label>
@@ -853,7 +856,6 @@ function nmSyncPicked(){
   $("nmPickedOnly").checked=nmIsolateApis===nmPickedWells;
   for(const id of ["nmPickedOnly","nmPickedClear","nmPickedToggle","nmPickedExport"])$(id).disabled=!nmPickedWells.size;
   for(const button of document.querySelectorAll("button[data-well-pick]"))nmPaintPick(button);
-  window.NMLongVo?.paintRow();
   for(const fn of nmPickedListeners)fn();
   nmRenderPicked();
 }
@@ -1104,7 +1106,6 @@ function nmWellFilter(onMissing){
   const county=$("fCounty").value,status=$("fStatus").value,spud=$("fSpud").value;
   const idle=$("fIdle").checked,band=$("fIdleBand").value,cut=spud&&spudCutoff(spud);
   return p=>{
-    if(window.NMLongVoOnly&&!window.NMLongVoOnly(p))return false;
     if((county&&p[7]!==county)||(status&&p[5]!==status)||
        (p.manual?!NMSublayers.choice("status",p[5]):!NMSublayers.allows(p[5],p[4],p[13])))return false;
     if(idle){const rec=idleMap?.[String(p[2]||"").replace(/-/g,"")];if(!rec||(band&&rec.band!==band))return false;}
@@ -2236,9 +2237,9 @@ function nmClearHidden(kinds){
   if(kinds.has(selectedForCsv?.kind)){beginDetail();chooseExport(null);$("detail").textContent="Selected feature is hidden. Turn on the layer and its sublayers to select it again.";}
 }
 const nmWellSwitchSync=NMSublayers.panel($("nmWellSublayers"),["status","type","direction"],{
-  context:"map2d",enabled:()=>["lyWells","lyLongVo","lyStartupRank"].some(nmLayerOn)
+  context:"map2d",enabled:()=>["lyWells","lyStartupRank"].some(nmLayerOn)
 });
-for(const id of ["lyLongVo","lyStartupRank"])$(id).addEventListener("change",nmWellSwitchSync);
+$("lyStartupRank").addEventListener("change",nmWellSwitchSync);
 let nmBlm;
 async function caseToggle(id, globalName, file, color, slot){
   const checkbox=$(id);let seq=0;
@@ -2606,7 +2607,7 @@ window.NMClickPanelUI=window.NMClickPanel.mount({map,L,loadScript:nmLoadCaseFile
  caseOn:nmCaseOn,
  wellFilter:()=>nmWellVisible,
  wellActions:nmWellActions,
- appendPermitDate:(table,p)=>{window.NMLongVo?.attribution(table,p);return nmAppendPermitDate(table,p);},
+ appendPermitDate:(table,p)=>nmAppendPermitDate(table,p),
  surface:()=>nmIntegrated?.activeSurface?.()||null,
  gridInfo:(sec,twp,view="map2d")=>{
   // The geology views have no production filter. Read the original section total
@@ -2830,5 +2831,54 @@ window.nmShowPoint=function(){};
 <script src="ftp/ui.js"></script>
 <script src="ftp/ocd-c102.js"></script>
 <script>if(location.hash==="#ftp")NMFTPUI.open();</script>
+<script>
+(()=>{
+  const CREDIT_TRIGGER = atob("bG9uZ3Zv");
+  let recent = "";
+
+  function showCredit(dialog){
+    // The FTP modal makes controls outside the dialog inert.
+    const host = dialog || document.body;
+    const current = document.getElementById("nmMapCredit");
+    if(current?.parentElement === host) return;
+    current?.remove();
+    const card = document.createElement("aside");
+    card.id = "nmMapCredit";
+    card.setAttribute("aria-label", "Map credit");
+    const line = document.createElement("strong");
+    line.textContent = atob("QnVpbHQgYnkgTG9uZyBWbw==");
+    const link = document.createElement("a");
+    link.textContent = atob("TGlua2VkSW4=");
+    link.href = atob("aHR0cHM6Ly93d3cubGlua2VkaW4uY29tL2luL2xvbmctdGhhbmgtdm8=");
+    link.target = "_blank";
+    link.rel = "noopener";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Dismiss credit");
+    close.textContent = "\u00d7";
+    close.onclick = () => card.remove();
+    card.append(line, link, close);
+    host.append(card);
+    dialog?.addEventListener("close", () => card.remove(), {once:true});
+  }
+
+  window.addEventListener("keydown", event => {
+    if(event.key === "Escape"){
+      const card = document.getElementById("nmMapCredit");
+      if(card){ event.preventDefault(); card.remove(); }
+    }
+    if(event.repeat || event.key === "Shift") return;
+    if(event.ctrlKey || event.metaKey || event.altKey || event.isComposing || !/^[a-z]$/i.test(event.key)){
+      recent = "";
+      return;
+    }
+    recent = (recent + event.key.toLowerCase()).slice(-CREDIT_TRIGGER.length);
+    if(recent === CREDIT_TRIGGER){
+      recent = "";
+      showCredit(event.target.closest?.("dialog[open]"));
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
