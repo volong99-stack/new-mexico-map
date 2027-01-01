@@ -1,0 +1,163 @@
+/* Local to the source browser. The map keeps its existing layout and controls. */
+#nmftp-open {
+  display:inline; border:0; background:none; color:inherit; padding:0; margin:0;
+  font:inherit; letter-spacing:normal; text-decoration:underline; cursor:pointer;
+}
+#nmftp-open:hover { color:#103d40 }
+#mcp-panel button[data-ftp-context] { margin:3px 0 5px }
+#nmftp-panel {
+  --nf-ink:#1c3039; --nf-teal:#145f59; --nf-edge:#d8d8cb; --nf-faint:#f8f7f2;
+  --nf-dim:#51616a; --nf-paper:#fff; --nf-active:#e4f3ee;
+  margin:auto; width:min(1100px,96vw); height:min(816px,94vh); height:min(816px,94dvh);
+  max-width:100vw; max-height:100vh; max-height:100dvh;
+  box-sizing:border-box; border:1px solid #446b69; border-radius:12px; padding:0;
+  background:var(--nf-paper); color:var(--nf-ink); box-shadow:0 24px 96px #10232350;
+  text-align:left; font:13px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-variant-numeric:tabular-nums; overflow:hidden;
+}
+#nmftp-panel::backdrop { background:#102f3a61 }
+#nmftp-panel[open] { display:grid; grid-template-rows:auto minmax(0,1fr) }
+#nmftp-panel * { box-sizing:border-box }
+#nmftp-panel [hidden] { display:none!important }
+#nmftp-panel h2 { color:inherit; font-weight:650; font-size:21px; line-height:1.2; letter-spacing:-.02em; margin:4px 0 0; overflow-wrap:anywhere }
+#nmftp-panel h3 { margin:24px 0 3px; color:var(--nf-teal); font-size:12px; letter-spacing:.06em }
+#nmftp-panel p { margin:9px 0; max-width:78ch; line-height:1.5 }
+#nmftp-panel button, #nmftp-panel input, #nmftp-panel select {
+  min-width:0; min-height:32px; padding:6px 10px; border:1px solid #9fb9b3; border-radius:5px;
+  font:inherit; line-height:1.25; background:var(--nf-paper); color:var(--nf-ink); margin:0;
+  box-shadow:none; text-transform:none; letter-spacing:normal;
+}
+#nmftp-panel input, #nmftp-panel select { width:100%; min-height:36px; border-color:#a9b6b9 }
+#nmftp-panel button { color:#154d4d; font-weight:600; cursor:pointer; overflow-wrap:anywhere }
+#nmftp-panel button:hover:not(:disabled) { background:var(--nf-active); color:#103d40 }
+#nmftp-panel button:disabled { color:var(--nf-dim); background:#f4f4f2; border-color:#dfe2df; cursor:default }
+#nmftp-panel :is(button,input,select,summary):focus-visible, #nmftp-open:focus-visible {
+  outline:3px solid #3581a0; outline-offset:2px; position:relative; z-index:2;
+}
+#nmftp-panel .nf-head {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  background:#164e54; color:white; padding:15px 22px 17px;
+}
+#nmftp-panel .nf-head button { color:white; background:transparent; border-color:#ffffff75 }
+#nmftp-panel .nf-head button:hover { color:white; background:#ffffff20 }
+#nmftp-panel #nmftp-close { font-size:23px; min-height:32px; font-weight:400; line-height:1; padding:1px 8px 4px }
+#nmftp-panel .nf-kicker {
+  font-size:10.5px; letter-spacing:.1em; line-height:1.3; font-weight:700; text-transform:uppercase;
+  color:var(--nf-teal); overflow-wrap:anywhere;
+}
+#nmftp-panel .nf-head .nf-kicker { color:#b4e1d9 }
+#nmftp-panel .nf-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 }
+#nmftp-panel .nf-actions small { flex:1 1 150px }
+#nmftp-panel .nf-head .nf-actions { margin:0; flex-shrink:0 }
+#nmftp-panel .nf-body { display:grid; grid-template-columns:minmax(300px,32%) minmax(0,1fr); min-height:0 }
+#nmftp-panel .nf-left {
+  display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; background:var(--nf-faint);
+  min-height:0; border-right:1px solid var(--nf-edge);
+}
+#nmftp-panel .nf-controls { padding:16px 16px 12px }
+#nmftp-panel .nf-source-choice { display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:3px }
+#nmftp-panel .nf-source-choice label { margin:0 }
+#nmftp-panel .nf-source-choice button.nf-text { font-size:11.5px; text-align:right }
+#nmftp-panel label { display:block; font-size:12px; font-weight:650; color:var(--nf-ink); margin:0 0 5px; overflow-wrap:anywhere }
+#nmftp-panel .nf-query { display:grid; grid-template-columns:minmax(0,1fr) minmax(110px,41%); column-gap:9px; margin:11px 0 7px; align-items:end }
+#nmftp-panel #nmftp-key-hint { font-size:11.5px; min-height:2.8em }
+#nmftp-panel .nf-muted { color:var(--nf-dim); font-size:12px }
+#nmftp-panel .nf-strip {
+  padding:9px 16px; background:#e9ebe4; color:#405454; border-block:1px solid var(--nf-edge);
+  font-size:12px; font-weight:600;
+}
+#nmftp-panel #nmftp-results, #nmftp-panel #nmftp-detail, #nmftp-panel .nf-scroll {
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
+#nmftp-panel #nmftp-results { padding-inline:5px; background:var(--nf-paper) }
+#nmftp-panel button.nf-key {
+  width:100%; display:flex; align-items:center; text-align:left; justify-content:space-between;
+  gap:5px; padding:11px 11px 10px; border:0; border-bottom:1px solid #e7e9e3;
+  border-radius:0; font-weight:400; color:var(--nf-ink);
+}
+#nmftp-panel button.nf-key:focus-visible { outline-offset:-3px }
+#nmftp-panel .nf-key strong { font-size:13px; line-height:1.35; font-weight:650; overflow-wrap:anywhere }
+#nmftp-panel .nf-key small { display:block; font-size:11.5px; margin-top:3px; color:var(--nf-dim) }
+#nmftp-panel .nf-key[aria-pressed="true"] { background:var(--nf-active); box-shadow:inset 3px 0 0 var(--nf-teal) }
+#nmftp-panel .nf-badge {
+  display:inline-block; flex:none; background:#f7ebd6; color:#805009; border-radius:4px;
+  padding:3px 6px; font-size:11px; font-weight:650; line-height:1.3;
+}
+#nmftp-panel .nf-badge[data-status="matched"] { background:#d9eee6; color:#165c4b }
+#nmftp-panel .nf-badge[data-status="nonspatial"] { background:#e9edf3; color:#3b566a }
+#nmftp-panel .nf-message { padding:8px 12px; color:var(--nf-dim) }
+#nmftp-panel .nf-pager {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;
+  font-size:12px; padding:9px 12px; border-top:1px solid var(--nf-edge); background:var(--nf-faint);
+}
+#nmftp-panel .nf-pager span { font-size:11.5px; text-align:center }
+#nmftp-panel .nf-pager button { padding:5px 8px; flex:none }
+#nmftp-panel .nf-jump { display:flex; gap:6px; align-items:center; margin:0; padding:0; order:1; flex:1 0 100%; justify-content:center }
+#nmftp-panel .nf-jump input { width:92px; min-height:29px; padding:4px 6px; text-align:right; font-size:12px; font-variant-numeric:tabular-nums }
+#nmftp-panel .nf-jump button { min-height:29px; padding:4px 7px }
+#nmftp-panel .nf-right { min-height:0; min-width:0; display:grid; grid-template-rows:auto minmax(0,1fr) }
+#nmftp-panel .nf-nav {
+  display:flex; align-items:center; gap:8px; min-height:45px; padding:7px 22px;
+  border-bottom:1px solid var(--nf-edge); color:var(--nf-dim); font-size:12px;
+}
+#nmftp-panel #nmftp-source { margin-left:auto; text-align:right; overflow-wrap:anywhere }
+#nmftp-panel .nf-nav button { flex:none; padding:3px 8px; min-height:29px }
+#nmftp-panel #nmftp-browse { display:none }
+#nmftp-panel #nmftp-detail { padding:22px 24px 32px; outline:none; overflow-wrap:anywhere }
+#nmftp-panel .nf-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:19px 0 14px }
+#nmftp-panel .nf-stats button { text-align:left; padding:10px; border-color:var(--nf-edge); font-weight:400 }
+#nmftp-panel .nf-stats span { display:block; font-size:11.5px; color:var(--nf-dim) }
+#nmftp-panel .nf-stats strong { display:block; margin-top:3px; font-size:clamp(14px,1.45vw,18px); font-weight:650 }
+#nmftp-panel .nf-check { background:#fcf5e6; border-left:3px solid #be8836; color:#664918; padding:10px 13px; margin:12px 0; max-width:none }
+#nmftp-panel .nf-notes { border:0; border-top:1px solid var(--nf-edge); margin:19px 0 0; padding:11px 0 0; background:transparent; color:var(--nf-dim); font-size:12px }
+#nmftp-panel .nf-code-group { padding:4px 0 3px 14px; border:0; margin:0; background:transparent }
+#nmftp-panel .nf-code-group .nf-fields { grid-template-columns:minmax(0,23%) minmax(0,1fr); margin:4px 0 }
+#nmftp-panel summary { display:list-item; cursor:pointer; color:var(--nf-teal); font-weight:650; padding:3px 0; text-transform:none; letter-spacing:normal }
+#nmftp-panel .nf-links:not(:empty) { display:flex; flex-wrap:wrap; align-items:center; padding:10px 0; gap:6px; font-size:12px }
+#nmftp-panel .nf-links strong { flex-basis:100%; font-weight:650; color:var(--nf-dim) }
+#nmftp-panel .nf-links button { min-height:27px; padding:4px 7px; font-weight:500; text-align:left; border-color:#bfd3cd }
+#nmftp-panel .nf-primary:not(:disabled) { background:var(--nf-teal); color:white; border-color:var(--nf-teal) }
+#nmftp-panel .nf-primary:hover:not(:disabled) { background:#0e4645; color:white }
+#nmftp-panel #nmftp-rows-pages { margin:8px 0 12px; border:1px solid var(--nf-edge); border-radius:5px }
+#nmftp-panel .nf-record { margin:7px 0; border:1px solid var(--nf-edge); border-radius:6px; padding:0 12px; background:white; font-size:13px }
+#nmftp-panel .nf-record summary { padding:12px 0; line-height:1.5; font-size:13px }
+#nmftp-panel .nf-ordinal { display:inline-block; padding-right:10px; font-weight:500; color:var(--nf-dim); font-size:12px }
+#nmftp-panel .nf-basis { color:var(--nf-ink); background:#edf4f0; padding:7px 9px; font-size:12px }
+#nmftp-panel .nf-fields { display:grid; grid-template-columns:minmax(0,48%) minmax(0,1fr); margin:10px 0 14px; font-size:12.5px; overflow-wrap:anywhere }
+#nmftp-panel .nf-fields :is(dt,dd) { margin:0; padding:7px 6px; border-top:1px solid #ebeae3 }
+#nmftp-panel .nf-fields dt { color:#344b54; font-weight:600 }
+#nmftp-panel .nf-fields dd { color:#142c3a; white-space:pre-wrap }
+#nmftp-panel .nf-fields small { display:block; color:var(--nf-dim); font-size:11px; font-weight:400 }
+#nmftp-panel .nf-fields .nf-missing { color:#68757c; font-style:italic }
+#nmftp-panel .nf-coverage { font-size:12px; width:100%; border-collapse:collapse; margin-top:12px }
+#nmftp-panel .nf-coverage :is(th,td) { border-bottom:1px solid var(--nf-edge); text-align:right; vertical-align:middle; padding:8px 5px; color:var(--nf-ink); width:auto }
+#nmftp-panel .nf-coverage th { background:var(--nf-faint); font-weight:650; word-break:normal; overflow-wrap:normal }
+#nmftp-panel .nf-coverage :is(th,td):first-child { text-align:left; min-width:132px }
+#nmftp-panel button.nf-text { border:0; border-radius:0; padding:0; min-height:24px; color:var(--nf-teal); text-align:left; text-decoration:underline }
+@media (max-width:900px) {
+  #nmftp-panel .nf-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #nmftp-panel #nmftp-detail { padding:16px }
+}
+@media (max-width:720px) {
+  #nmftp-panel { width:100vw; height:100vh; height:100dvh; border:0; border-radius:0 }
+  #nmftp-panel .nf-head { padding:12px 13px }
+  #nmftp-panel .nf-head .nf-kicker { font-size:9px; letter-spacing:.05em }
+  #nmftp-panel .nf-head h2 { font-size:18px; margin-top:2px }
+  #nmftp-panel .nf-body { grid-template-columns:minmax(0,1fr) }
+  #nmftp-panel .nf-left { border:0 }
+  #nmftp-panel .nf-nav { padding-inline:12px }
+  #nmftp-panel .nf-nav #nmftp-source { font-size:10.5px }
+  #nmftp-panel #nmftp-browse { display:inline-block }
+  #nmftp-panel:not(.nf-reading) .nf-right, #nmftp-panel.nf-reading .nf-left { display:none }
+  #nmftp-panel .nf-controls { padding:12px 14px }
+  #nmftp-panel #nmftp-key-hint { min-height:0 }
+  #nmftp-panel .nf-record { padding-inline:9px }
+  #nmftp-panel .nf-fields { font-size:12px }
+  #nmftp-panel .nf-fields :is(dt,dd) { padding-inline:3px }
+}
+@media (max-height:520px) {
+  #nmftp-panel .nf-left { display:block; overflow:auto }
+  #nmftp-panel .nf-head { padding-block:6px }
+  #nmftp-panel .nf-head .nf-kicker { display:none }
+  #nmftp-panel .nf-controls { padding-block:6px }
+}
