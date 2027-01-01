@@ -31,7 +31,7 @@
      only when a recorded bottom hole point (every bottomHoleRecords entry, plus the primary bottomHole if it
      is not among them) is inside the case. No straight lines are drawn between bottom-hole records, so a
      lateral that passes through a case with no recorded bottom hole inside it does not hold that case.
-     H/D wells with no usable bottom hole cannot hold a case.
+     H/D wells with no usable bottom hole cannot pass the point test.
    - No direction flag (blank, or the well is absent from bottom-holes.js): unchanged, surface point OR
      primary recorded bottom hole when one exists; surface point only when none exists.
    The bottom hole is the toe end of the well as the data records it, not a surveyed take point; true
@@ -40,7 +40,7 @@
    and is not formation specific. CAs, PAs and units require a producing well whose pool formation matches the
    case formation, bounded for units and PAs by the formations the unit specifies. A lease with an active (A)
    ONRR commitment to a held agreement is removed from the lease list as AGREEMENT HELD.
-   Geometric overlap alone is review evidence. Lease commitment requires an ONRR link.
+   Only cases absent from the ONRR extract use overlap fallback (>=98% of the lease inside the agreement/PA).
    Dec 29 accuracy upgrade (design 20261229-142629; data/holding-accuracy.js), all steps in force:
    1   (a) vertical/undeflected wells inside the case are tested on every current spacing-unit pool; (b) the
        spacing-unit pool is used when the bottom-hole pool is absent or blank; (c) a fully drawn spacing unit at
@@ -167,7 +167,7 @@
     var early = later.map(function (m) { return monthName(m) + " partial (" + a.productionMonths[m].toLocaleString("en-US") + " producing completions)"; });
     return (accuracy.coverage ? "Lea/Eddy production through " : "Production data through ") + monthName(a.productionThrough) + ", OCD file dated " + a.productionFile +
       (early.length ? ". Includes " + early.join(", ") : "") +
-      (accuracy.coverage ? ". Other counties use available GO-TECH volumes through October 2026 and matching single active vertical completions. Missing bottom holes or unverified completions receive no credit. CHECK requires review" : "");
+      (accuracy.coverage ? ". Other counties use available GO-TECH volumes through October 2026 and matching single active vertical completions. Unverified completions receive no credit. CHECK requires review" : "");
   }
   // One plain line, plus a warning whenever the data may not be the newest.
   function freshnessLine(accuracy, refresh, fallback, now) {
@@ -519,7 +519,6 @@
         name: w[3] == null ? "" : String(w[3]),
         status: w[5] == null ? "" : String(w[5]),
         type: w[4] == null ? "" : String(w[4]),
-        direction: String(w[13] || "").trim().toUpperCase(),
         operator: recordedOperator(w)
       };
       if (!isFinite(p.lng) || !isFinite(p.lat)) continue;
@@ -547,14 +546,12 @@
     var bottoms = indexBottoms(bottomSrc);
     function isLateral(b) { return !!b && (b.flag === "H" || b.flag === "D"); }
     function wellIndex(points) {
-      if (!bottoms.size && !bottomSrc) return buildIndex(points);
+      if (!bottoms.size) return buildIndex(points);
       var all = [];
       for (var k = 0; k < points.length; k++) {
         var p0 = points[k];
         var b = bottoms.get(p0.api);
-        var surface = byApi.get(p0.api);
-        if (isLateral(b) || (surface && /^[HD]$/.test(surface.direction))) {
-          if (!b || !b.pts.length) continue;
+        if (isLateral(b)) {
           // Take-point ruling: H/D wells are placed by recorded bottom holes only, never by the surface hole.
           var pts = b.pts, prev = null;
           for (var q = 0; q < pts.length; q++) {
@@ -585,12 +582,7 @@
         lateralNoBottom: 0, lateralMultiRecord: 0, multiRecordAll: 0, lateralSegments: 0, surfaceFallback: 0 };
       byApi.forEach(function (p) {
         var b = bottoms.get(p.api);
-        if (!b) {
-          geomStats.notInBottomData++;
-          if (/^[HD]$/.test(p.direction)) { geomStats[p.direction]++; geomStats.lateralNoBottom++; }
-          else geomStats.surfaceFallback++;
-          return;
-        }
+        if (!b) { geomStats.notInBottomData++; geomStats.surfaceFallback++; return; }
         if (b.records > 1) geomStats.multiRecordAll++;
         if (b.flag === "V") geomStats.V++;
         else if (b.flag === "H" || b.flag === "D") {
@@ -727,7 +719,7 @@
   }
 
   // Dec 29 ONRR association build. ONRR associations are separate from the Dec 30 allocation overlay.
-  // Geometry without an ONRR commitment is review-only in this map.
+  // Only Authorized cases with no ONRR rows use the precomputed >=98% overlap fallback.
   function holdingSerial(f) {
     return f && f.properties && f.properties.nr != null ? String(f.properties.nr) : "";
   }
@@ -1124,12 +1116,15 @@
     }
     cases.forEach(function (e) {
       if (e.type === "OTHER" || e.term.status === "FUTURE") return;
-      new Set(data.cases[e.serial].leases.map(function (l) { return l[0]; })).forEach(function (l) {
-        if (e.source === "ONRR") add(l, e);
-        else {
-          if (!reviewOnly.has(l)) reviewOnly.set(l, new Set());
-          reviewOnly.get(l).add(e.serial);
-        }
+      var c = data.cases[e.serial];
+      // The extract includes only active ONRR links. Even inactive rows preclude fallback.
+      var leases = c.leases;
+      if (c.source !== "ONRR") {
+        if (c.source !== "OVERLAP FALLBACK" || c.rows) return;
+        leases = leases.filter(function (l) { return l[4] >= 0.98; });
+      }
+      new Set(leases.map(function (l) { return l[0]; })).forEach(function (l) {
+        add(l, e);
       });
     });
     function current(e) {
@@ -1218,9 +1213,6 @@
     function poolBlank(id) { return id == null || String(id).trim() === "" || String(id) === "0"; }
     prep.byApi.forEach(function (w) {
       if ((w.type === "Oil" || w.type === "Gas") && (w.status === TA || w.status === TA + " (expired)")) taPoints.push(w);
-      // A missing directional bottom cannot earn surface or spacing-proxy credit.
-      var fi = wells.get(w.api);
-      if ((/^[HD]$/.test(w.direction || "") || (fi && fi.lateral)) && !(fi && fi.points.length)) return;
       var e = eligiblePools(acc.wells[w.api], w, poolName, (prep.idleWells || {})[w.api]);
       if (e.prod.length || e.cap.length) { elig.set(w.api, e); holdPoints.push(w); }
     });
@@ -1357,8 +1349,6 @@
         (acc.unitWells[h[0]] || []).forEach(function (api) {
           var e = elig.get(api);
           if (!e || inside.has(api)) return;
-          var info = wells.get(api), wp = prep.byApi.get(api);
-          if ((info && info.lateral) || (wp && /^[HD]$/.test(wp.direction || ""))) return;
           var pools = { prod: e.prod.filter(function (id) { return id === h[1]; }), cap: e.cap.filter(function (id) { return id === h[1]; }) };
           if (!pools.prod.length && !pools.cap.length) return;
           var ev = judge(c, spec, bound, prep.byApi.get(api), pools);
@@ -1576,7 +1566,7 @@
       reviewCapability(entry, f.geometry, bbox);
       if (links.reviewOnly.has(s) && /\bCHECK\b/.test(entry.result)) {
         entry.note += " Geometric overlap with " + Array.from(links.reviewOnly.get(s)).join(", ") +
-          " has no corresponding ONRR commitment. CHECK the agreement schedule and lease record. No credit from geometry alone.";
+          " has no corresponding ONRR commitment. CHECK the agreement schedule and lease record. This reviewed pair does not qualify for automatic credit.";
       }
       entry.baseNote = entry.note;
       entry.note = [entry.baseNote, allocationHolds.map(function(h) { return h.text; }).join(" | "), closedNote(srp)].filter(Boolean).join(" ");
@@ -1939,8 +1929,7 @@
         ncSavedScroll = body.scrollTop;
         ncPark();
       } else if (ncParked && !state.highlight && getMap()) {
-        if (highlightAllowed(ncParked.nmTarget)) state.highlight = ncParked.addTo(getMap());
-        else clearHighlight();
+        state.highlight = ncParked.addTo(getMap());
         ncParked = null;
       }
       showDisplay();
@@ -1962,34 +1951,10 @@
     state.highlight = null;
     ncPick(null);
   }
-  function highlightAllowed(target) {
-    if (!target) return false;
-    if (target.category === "idleRank") {
-      var id = String(target.api || "").replace(/-/g, "");
-      return typeof wellsByApi !== "undefined" && !!wellsByApi && nmWellVisible(wellsByApi[id]);
-    }
-    var slot = {leases:"leases", cas:"agreements", pas:"participating", unitChecks:"agreements"}[target.category];
-    return !!slot && typeof nmCaseOn === "function" && !!nmCaseOn(slot, target.feature.properties);
-  }
-  function syncHighlight() {
-    var layer = state.highlight || ncParked;
-    if (layer && !highlightAllowed(layer.nmTarget)) clearHighlight();
-  }
-  function admitHighlight(target, restoring) {
-    if (highlightAllowed(target)) return true;
-    clearHighlight();
-    if (!restoring) {
-      var label = {leases:"BLM leases",cas:"Agreements",pas:"Participating areas",unitChecks:"Agreements",idleRank:"Wells"}[target.category];
-      document.getElementById("status").textContent = "Map highlight hidden. Enable " + label + " and the matching sublayers and filters to locate this record.";
-    }
-    return false;
-  }
   function highlightFeature(feature, restoring) {
     var m = getMap();
     var Lf = getL();
     if (!m || !Lf || !feature) return;
-    var target = {category:state.current.category, feature:feature};
-    if (!admitHighlight(target, restoring)) return;
     if (!m.getPane("nmNoCapPane")) {
       m.createPane("nmNoCapPane");
       m.getPane("nmNoCapPane").style.zIndex = "650";
@@ -2000,7 +1965,6 @@
       pane: "nmNoCapPane",
       style: { color: "#d0006f", weight: 4, opacity: 1, fillColor: "#ff4fa3", fillOpacity: 0.28 }
     }).addTo(m);
-    state.highlight.nmTarget = target;
     try {
       if (restoring) return;
       var b = state.highlight.getBounds();
@@ -2138,17 +2102,17 @@
   function footerText(prep) {
     return "Idle-well basis: dataset last full month " + prep.lastFullMonth +
       ". Days idle are calendar days from the end of each well's last producing month to today. " +
-      (prep.bottomsReady ? "Case tests (Dec 29 take-point ruling): vertical wells, and wells with no direction flag, use the surface point or the recorded bottom hole. " +
-        "Horizontal and directional wells do not use the surface hole; they count only when a recorded bottom hole point is inside the case (bottom hole points only). " +
+      (prep.bottomsReady ? "Location tests use the bottom-hole file’s direction flag. Vertical and unflagged wells use the surface or primary bottom hole. A well missing from that file uses its surface. " +
+        "For an H or D flag, only recorded bottom-hole points count in the location test. " +
         "The bottom hole is the toe end of the well, not a surveyed take point; true take points are not in the map data. " +
         prep.bottomCount.toLocaleString("en-US") + " wells have a usable bottom hole" +
-        (prep.geomStats ? "; " + prep.geomStats.lateralNoBottom.toLocaleString("en-US") + " horizontal/directional wells have none and cannot hold a case" : "") +
+        (prep.geomStats ? "; " + prep.geomStats.lateralNoBottom.toLocaleString("en-US") + " H/D wells have no usable point for that test" : "") +
         ". " : "") +
       (prep.holding ? "Screening rules (Dec 30, 2026). The map uses a recorded MLRS end date first, then ONRR’s. If neither supplies an end date, it computes a standard term of 10 years for leases or 2 years for CAs. Participating areas and units have no standard term. CHECK flags missing evidence, computed term dates and every listing based on no credited production. Bulk data can lag the register. Check the current Serial Register Page (SRP) and production records. CHECK leaves list membership unchanged. " +
         "The production screen uses oil or gas reported from " + prep.holding.accuracy.producingSince + " onward for an Active or New completion. It excludes plugged, cancelled, never-drilled, injection, disposal, water-supply, gas-storage and miscellaneous wells. " +
         "Shut-in history and temporary abandonment (TA) require individual review. " + capabilityRule + " " + timingRule + " " + unitRule + " " + eliminationRule + " " + interestCheck + " " +
         "An Authorized CA in its term holds its committed leases from its effective date. CAs, units and participating areas require a completion in one of their formations; participating areas must also be within their unit's formations. Leases are not formation specific. " +
-        "ONRR supplies lease commitments. Overlap without an ONRR link is for review only. Direct production takes priority. CA tracts and qualifying PAs can receive allocated production. Unit allocation follows the applicable PA. A CA term hold is shown separately. Overlap percentages measure area only. A fully drawn spacing unit at least 90% inside a case with a matching completion also counts. " +
+        "Active ONRR associations supply lease commitments. Only agreements and participating areas with no ONRR rows use the overlap fallback, which requires at least 98% of the lease inside the case. The separate reviewed overlaps remain available for review. Direct production takes priority. CA tracts and qualifying PAs can receive allocated production. Unit allocation follows the applicable PA. A CA term hold is shown separately. Overlap percentages measure area only. For agreements and participating areas, a fully drawn spacing unit at least 90% inside the case can support a qualifying completion in its matched pool even when the toe lies outside. " +
         asOfText(prep.holding.accuracy) + (prep.holding.accuracy.asOf ? "; completion file dated " + prep.holding.accuracy.asOf.completionFile : "") + ". " : "") +
       "Operator ranking uses the available OCD Inactive Well List for Lea and Eddy only. Statewide standing requires review. OCD determines compliance. The map estimate includes zone plugs and excludes whole-well P&A. All map idle counts exclude injection and disposal wells. Last full production month " +
       prep.lastFullMonth + "." +
@@ -2373,7 +2337,7 @@
       if (row.capability && row.bucket !== "review") top.appendChild(el("span", {class:"nocap-tag"}, "Capability review"));
       if (bucket === "allocations" || row.bucket === "listed" && !row.unitReview.length) overlapsForSerial(row.serial).forEach(function(h) {
         if (h.lease !== row.serial) return;
-        li.appendChild(el("div",{class:"nocap-meta"},"Reviewed " + h.kind + " " + h.agreement + " · review evidence only. Geometry alone cannot establish a commitment. " + h.basis));
+        li.appendChild(el("div",{class:"nocap-meta"},"Reviewed " + h.kind + " " + h.agreement + " · separate overlap review. " + h.basis));
       });
       var flag = manualSrpNote(row.serial);
       if (flag) li.appendChild(el("div", {class:"nocap-meta nocap-srp-flag"}, flag));
@@ -2863,8 +2827,6 @@
     var m = getMap();
     var Lf = getL();
     if (!m || !Lf || !row || row.lat == null || row.lng == null) return;
-    var target = {category:"idleRank", api:row.api};
-    if (!admitHighlight(target, restoring)) return;
     if (!m.getPane("nmNoCapPane")) {
       m.createPane("nmNoCapPane");
       m.getPane("nmNoCapPane").style.zIndex = "650";
@@ -2880,7 +2842,6 @@
       fillColor: "#ff4fa3",
       fillOpacity: 0.55
     }).addTo(m);
-    state.highlight.nmTarget = target;
     if (state.highlight) ncPick({category:"idleRank",api:row.api});
     if (restoring) return;
     try { m.setView([row.lat, row.lng], Math.max(m.getZoom() || 0, 14)); } catch (e) {}
@@ -3068,7 +3029,6 @@
   }
 
   root.NMNoCapableWell = {
-    syncHighlight: syncHighlight,
     mount: mount,
     run: runCategory,
     analyzeFeatures: analyzeFeatures,

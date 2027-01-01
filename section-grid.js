@@ -86,6 +86,7 @@
   function build(geo, renderer, centers) {
     if (!xy || !(renderer instanceof L.Canvas) || !byFeature.has(geo.features[0])) return null;
     const projected = new Float64Array(xy.length);
+    const ll = L.latLng(0,0);
     const Cell = L.Polygon.extend({
       initialize(feature) {
         this.feature = feature;
@@ -108,29 +109,39 @@
         if (change && this._rawPxBounds) this._updateBounds();
         return this;
       },
-      projectCell(map, scale, origin, bounds) {
-        const row = this.row, ll = L.latLng(0,0);
-        let i = row.start;
-        const rings = [], pixels = new L.Bounds();
+      projectCell(map, scale, origin, bounds, inner) {
+        const row = this.row;
+        let i = row.start, minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
+        const rings = [];
+        // For rings entirely inside the renderer, the first pass of Leaflet's
+        // simplifier rejects consecutive near-duplicates. Avoid allocating
+        // those Points at state scale. Leave edge clipping to Leaflet.
+        const tol=this._clickTolerance(), smooth=this.options.smoothFactor;
+        const box=row.box;
+        const reduce=smooth && tol<7 && box[0]>inner.innerWest && box[2]<inner.innerEast &&
+          box[1]>inner.innerSouth && box[3]<inner.innerNorth;
         for (const polygon of row.ends) for (const end of polygon) {
           // Polygon._convertLatLngs omits the closing duplicate for display.
           const ring = [];
+          let prevX,prevY;
           for (; i<end-2; i+=2) {
             if (!projected[i]) {
-              ll.lng=xy[i]; ll.lat=xy[i+1];
+              ll.lng=xy[i];ll.lat=xy[i+1];
               const point = map.project(ll,0);
               projected[i]=point.x; projected[i+1]=point.y;
             }
-            const q = new L.Point(Math.round(projected[i]*scale)-origin.x,
-                                  Math.round(projected[i+1]*scale)-origin.y);
-            ring.push(q);
-            pixels.extend(q);
+            const x=Math.round(projected[i]*scale)-origin.x, y=Math.round(projected[i+1]*scale)-origin.y;
+            minX=Math.min(minX,x); minY=Math.min(minY,y);
+            maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
+            if(reduce && ring.length && i<end-4 && (x-prevX)**2+(y-prevY)**2<=smooth*smooth)continue;
+            ring.push(new L.Point(x,y));
+            prevX=x;prevY=y;
           }
           rings.push(ring);
           i=end;
         }
-        this._rawPxBounds=pixels;
-        this._updateBounds();
+        this._rawPxBounds=new L.Bounds(new L.Point(minX,minY),new L.Point(maxX,maxY));
+        this._pxBounds=new L.Bounds(new L.Point(minX-tol,minY-tol),new L.Point(maxX+tol,maxY+tol));
         this.whole=bounds.contains(this._pxBounds);
         if (this.whole) this._parts=rings;
         else {
@@ -161,6 +172,9 @@
         const nw=map.layerPointToLatLng(b.min.subtract([8,8]));
         const se=map.layerPointToLatLng(b.max.add([8,8]));
         const scale=map.getZoomScale(zoom,0);
+        const innerNW=map.layerPointToLatLng(b.min.add([8,8]));
+        const innerSE=map.layerPointToLatLng(b.max.subtract([8,8]));
+        const inner={innerWest:innerNW.lng,innerNorth:innerNW.lat,innerEast:innerSE.lng,innerSouth:innerSE.lat};
         this._pxBounds=b;
         this.origin=origin.clone();
         this.zoom=zoom;
@@ -175,7 +189,7 @@
             continue;
           }
           if (!(pan && c._pxBounds && c.whole && b.contains(c._pxBounds)))
-            c.projectCell(map,scale,origin,b);
+            c.projectCell(map,scale,origin,b,inner);
           if (c._parts.length) this.visible.push(c);
         }
       },

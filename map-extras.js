@@ -104,10 +104,7 @@ function mount(o){
   if(cats.length)out.push({id:"ownership",title:"Surface ownership (BLM SMA)"+(CP.basemapMode()?" · basemap":""),entries:CP.CATS.filter(c=>cats.includes(c[0])).map(c=>({label:c[1],color:c[2],kind:"box"}))});
   // production cells: same scale + ramp as styleGrid
   if(o.gridOn()){
-   const layer=state.layers[state.grid],stats=o.selectedGridStats(state.grid),vals=[];
-   layer.eachLayer(l=>{const p=l.feature.properties;if(!p.grid_binding_status&&(!$("fCounty").value||p.county===$("fCounty").value))vals.push(o.metricVal(stats[p.key]));});
-   const pos=vals.filter(x=>x!=null&&x>0);
-   if(pos.length){const lo=Math.log1p(Math.min(...pos)),hi=Math.log1p(Math.max(...pos));
+   if(state.gridRange){const lo=Math.log1p(state.gridRange[0]),hi=Math.log1p(state.gridRange[1]);
     const B=root.NMMap2DBands,at=t=>fmtB(Math.expm1(lo+t*(hi-lo)));
     const entries=B.on()?Array.from({length:B.COUNT},(_,i)=>({label:"≈ "+at(i/B.COUNT)+" – "+at((i+1)/B.COUNT)+(i===0?" (from min)":i===B.COUNT-1?" (to max)":""),color:o.ramp(B.center(i)),kind:"box"})):
      [0,.25,.5,.75,1].map(t=>({label:"≈ "+at(t)+(t===0?" (min)":t===1?" (max)":""),color:o.ramp(t),kind:"box"}));

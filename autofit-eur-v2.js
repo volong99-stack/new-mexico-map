@@ -615,8 +615,10 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
  function selectAgreement(nr,owner){return openGroup("agreement",nr,"Agreement "+nr+(ext?.agreements?.[nr]?.name?" — "+ext.agreements[nr].name:""),async()=>{await loadData();return extApis(e=>e.a===nr);},owner);}
  // One well in the same pane as the group plots (click panel "Open well DCA plot"), so it is visible in every view.
  function openWellPlot(api,owner){return openGroup("well",api,"Well API "+api,async()=>[api],owner);}
- function selectCounty(which){const pre=Object.keys(NMApiCounties).filter(k=>which==="both"||NMApiCounties[k]===which);
-  return openGroup("county",which,(which==="both"?"New Mexico":which+" County"),async()=>{await loadData();return Object.keys(data.wells).filter(a=>pre.includes(a.slice(0,5)));});}
+ const countyGroup=which=>which==="both"?NMCountyNames:which==="lea-eddy"?["Lea","Eddy"]:[which];
+ function selectCounty(which){const counties=countyGroup(which);
+  const pre=Object.keys(NMApiCounties).filter(k=>counties.includes(NMApiCounties[k]));
+  return openGroup("county",which,(which==="both"?"New Mexico":which==="lea-eddy"?"Lea + Eddy":which+" County"),async()=>{await loadData();return Object.keys(data.wells).filter(a=>pre.includes(a.slice(0,5)));});}
  function selectOperator(name){return openGroup("operator",name,"Operator "+name,async()=>{await loadData();return Object.keys(data.wells).filter(a=>opName(a)===name);});}
  function leaseLabel(id){const L=ext?.leases?.[id];if(!L)return "Lease "+id;return (L.kind==="state"?"State lease (SLO) ":"BLM lease ")+L.nr+(L.lessee?" — "+L.lessee+(L.lesseeRecorded&&L.lesseeRecorded!==L.lessee?" (recorded as "+L.lesseeRecorded+")":""):"");}
  /* synchronous summary for the click panel (after loadData) */
@@ -629,21 +631,21 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
   apis=applyFilter(apis,prefs);const res=rollupFull(apis,data.wells,ext.wells,params);
   return {res,horizon,filter:opFilter,fmFilter:fmFilter?fmLabel(prefs):null,label:kind==="lease"?leaseLabel(id):kind==="agreement"?"Agreement "+id:(kind==="sections"?"Section ":"Township ")+id};
  }
- /* ---- county panel: Lea / Eddy / both toggle ---- */
+ /* ---- county panel: statewide, Lea + Eddy or one county ---- */
  const det=el(countyHost,"details",null,{id:"autofitCountyDetails"});
  const dsum=el(det,"summary","County auto-fit EUR roll-up · New Mexico · Recovery Explorer method");makeFloating(det,dsum);
  const cctl=el(det,"div",null,{className:"autofit-controls af-controls"});
  const ctog=el(el(cctl,"label","County "),"select",null,{id:"autofitCountyToggle"});
- for(const [v,t] of [["both","All counties"],...NMCountyNames.map(n=>[n,n])])ctog.add(new Option(t,v));
+ for(const [v,t] of [["both","All counties"],["lea-eddy","Lea + Eddy (both)"],...NMCountyNames.map(n=>[n,n])])ctog.add(new Option(t,v));
  horizonSelect(cctl,"autofitCountyHorizon");
  const crun=el(cctl,"button","Compute county totals",{id:"autofitCountyRun",type:"button"});
  const cplot=el(cctl,"button","Open county DCA plot",{id:"autofitCountyPlot",type:"button"});
  const cout=el(det,"div",null,{id:"autofitCountyResult"});cout.setAttribute("role","status");
- if(NMCountyNames.includes(saved.county))ctog.value=saved.county;
+ if(saved.county==="lea-eddy"||NMCountyNames.includes(saved.county))ctog.value=saved.county;
  caveat(det);let countyOn=false;
  function renderCounty(){
   if(!countyOn||!data)return;cout.replaceChildren();filterNote(cout);formationControl(cout);
-  const which=ctog.value,list=which==="both"?NMCountyNames:[which];
+  const which=ctog.value,list=countyGroup(which);
   for(const c of list){
    const apis=applyFilter(Object.keys(data.wells).filter(a=>NMApiCounties[a.slice(0,5)]===c));
    if(!apis.length){el(cout,"p",c+" County · CHECK · No matching archive APIs. Production unverified.");continue;}

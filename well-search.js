@@ -52,7 +52,7 @@ async function refreshResults(){
     return;
   }
   searchWellRecords(q,records,(api,point)=>{
-    if(!live()||!records.isConnected||!nmLayerOn("lyWells")||point&&!nmWellVisible(point))return;
+    if(!live()||!records.isConnected||!nmLayerOn("lyWells")||point&&!nmPassesWellDate(point))return;
     dismissWells();clearPick();showWell(api,false,null,point);
   });
   if(records.childElementCount){

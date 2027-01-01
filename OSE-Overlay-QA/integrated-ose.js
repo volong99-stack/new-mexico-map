@@ -116,7 +116,7 @@ async function refresh(){
   return visible;
  }catch(e){if(g===generation){invalidateIf(()=>false);enabled.checked=false;group.removeFrom(map);group.clearLayers();onOverlay(title,false,group);info.textContent='OSE layer unavailable: local data could not be loaded.'}}
 }
-form.addEventListener('submit',async e=>{e.preventDefault();const q=norm(findInput.value);if(!enabled.checked){found.replaceChildren(elem('p','Enable OSE diversions to search.'));return;}if(!q){found.replaceChildren(elem('p','Enter an exact POD file or record ID.'));return;}query=q;enabled.checked=true;const result=await refresh();if(result?.length===1&&query===q&&enabled.checked)select(result[0],true);});
+form.addEventListener('submit',async e=>{e.preventDefault();const q=norm(findInput.value);if(!q){found.replaceChildren(elem('p','Enter an exact POD file or record ID.'));return;}query=q;enabled.checked=true;const result=await refresh();if(result?.length===1&&query===q&&enabled.checked)select(result[0],true);});
 clearButton.addEventListener('click',()=>{findInput.value='';query='';refresh();});
 for(const n of [enabled,lea,eddy,other])n.addEventListener('change',refresh);
 if(enabled.checked)refresh();

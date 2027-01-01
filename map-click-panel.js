@@ -87,6 +87,34 @@ function mount(api){
  // ================= A. Surface ownership =================
  const ownPane=map.createPane("nmOwnershipPane");ownPane.style.zIndex="350";ownPane.style.pointerEvents="none";
  const ownRenderer=L.canvas({pane:"nmOwnershipPane",padding:0.5});
+ // Closing thousands of rings on one growing canvas path is expensive.
+ // Assemble short runs, then fill and stroke the complete feature just once
+ // so that holes, winding, opacity and source order stay the same.
+ if(typeof Path2D==="function" && Path2D.prototype.addPath)ownRenderer._updatePoly=function(layer,closed){
+  if(!closed||!this._drawing||layer._parts.length<64)return L.Canvas.prototype._updatePoly.call(this,layer,closed);
+  const o=layer.options,ctx=this._ctx;
+  if(!o.fill&&!o.stroke)return;
+  const path=new Path2D();
+  let part=new Path2D(),count=0;
+  for(const ring of layer._parts){
+   if(!ring.length)continue;
+   const first=ring[0];
+   // At low zoom a ring can collapse to one pixel. Keep it on the
+   // existing path so closePath retains Leaflet's round stroke there.
+   if(count>=64 && ring.some(p=>p.x!==first.x||p.y!==first.y)){
+    path.addPath(part);part=new Path2D();count=0;
+   }
+   part.moveTo(first.x,first.y);
+   for(let i=1;i<ring.length;i++)part.lineTo(ring[i].x,ring[i].y);
+   part.closePath();count++;
+  }
+  path.addPath(part);
+  if(o.fill){ctx.globalAlpha=o.fillOpacity;ctx.fillStyle=o.fillColor||o.color;ctx.fill(path,o.fillRule||"evenodd");}
+  if(o.stroke&&o.weight){
+   ctx.globalAlpha=o.opacity;ctx.lineWidth=o.weight;ctx.strokeStyle=o.color;
+   ctx.lineCap=o.lineCap;ctx.lineJoin=o.lineJoin;ctx.stroke(path);
+  }
+ };
  let ownData=null,ownLayer=null,ownLoading=null,ownRings=null,basemapMode=false;
  // Choices are saved with the 2D map's own state; a category without a saved choice is on.
  const ownState=window.NMMapStates.map2d,ownSaved=ownState.get().ownership;

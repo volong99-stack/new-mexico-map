@@ -76,7 +76,7 @@ function css(){
    openPanel(latlng) = the map's own click panel at that point (optional). */
 function mount(api){
  const {host,map,L,prefs}=api,layerOn=api.layerOn||(()=>true);
- const visible=e=>layerOn(e.slot,e.feature.properties);
+ const visible=e=>layerOn(e.slot);
  css();
  const sources=new Map([...api.slots.map(([slot,label])=>[slot,{slot,label,load:()=>api.loadCases(slot)}]),
   ["stateLease",{slot:"stateLease",label:"State lease",load:api.loadStateLeases}]]);
@@ -180,7 +180,7 @@ function mount(api){
    e.of>1?"record "+e.rec+" of "+e.of+" with this serial":null].filter(Boolean).join(" · "),b);
   if(!e.polygon)el("span","muted nm-case-nopoly",NO_POLYGON,b);
   if(!visible(e)){
-   b.disabled=true; b.title="Turn on the layer and its sublayers to open this saved record.";
+   b.disabled=true; b.title="Turn on this category in the map layers to open this saved record.";
    el("span","muted","Hidden by layer switches",b);
   }
   b.onclick=()=>openEntry(e,withPanel);
@@ -250,7 +250,7 @@ function mount(api){
    if(!layerOn(src.slot))continue;
    try{await ensure(src);}catch{failed.push(src.label);continue;}
    for(const e of src.entries){
-    if(!e.polygon||!visible(e))continue;
+    if(!e.polygon)continue;
     const [w,s,r,t]=boxOf(e);
     if(bounds.contains([(s+t)/2,(w+r)/2]))hits.push(e);
    }
@@ -384,7 +384,6 @@ function mount(api){
   const exact=[],other=[],scroll=results.scrollTop;
   const searched=[...sources.values()].filter(s=>layerOn(s.slot)),off=[...sources.values()].filter(s=>!layerOn(s.slot)).map(s=>s.label);
   for(const src of searched)for(const e of src.entries||[]){
-   if(!visible(e))continue;
    if(e.qNr===q)exact.push(e);
    else if(e.qNr.includes(q)||e.qName.includes(q))other.push(e);
   }
