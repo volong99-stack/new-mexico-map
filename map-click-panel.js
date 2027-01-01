@@ -74,7 +74,7 @@ function featureContains(f,x,y){
 function index(fc,cell=0.05){
  const buckets=new Map();
  for(const f of fc?.features||[]){
-  const b=bboxOf(ringsOf(f.geometry));if(!isFinite(b[0]))continue;const it={f,b};
+  const b=window.NMSectionGrid?.bounds(f) || bboxOf(ringsOf(f.geometry));if(!isFinite(b[0]))continue;const it={f,b};
   for(let i=Math.floor(b[0]/cell);i<=Math.floor(b[2]/cell);i++)for(let j=Math.floor(b[1]/cell);j<=Math.floor(b[3]/cell);j++){
    const k=i+","+j;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(it);}
  }
@@ -375,6 +375,21 @@ function mount(api){
    NMManualUI.details(box,p);
    if(panel.dataset.view==="map2d")api.wellActions?.(box,p);
    return;
+  }
+  // A record may open here even when the Wells layer is off.
+  if(!window.NM_BOTTOM_HOLES&&api.ensureBottomHoles){
+   box.textContent="Loading bottom-hole records…";
+   try{await api.ensureBottomHoles();}
+   catch(error){
+    if(!box.isConnected)return;
+    box.replaceChildren();
+    const retry=el("button","mcp-item",error.message+" Retry",box);
+    retry.type="button";
+    retry.onclick=()=>{box.replaceChildren();wellRecord(box,p);};
+    return;
+   }
+   if(!box.isConnected)return;
+   box.replaceChildren();
   }
   const id=apiOf(p);
   if(panel.dataset.view==="map2d")api.wellActions?.(box,p);

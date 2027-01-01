@@ -1,0 +1,196 @@
+/* Compact view of data/sections.js. The original file is retained for fallback.
+ * Decode the source-order index once. Geometry arrays for GeoJSON consumers
+ * materialize only on first access, separately for each feature. */
+(function (root) {
+  "use strict";
+  const byFeature = new WeakMap();
+  let xy;
+
+  function geometry() {
+    const row = byFeature.get(this);
+    let start = row.start;
+    const polygons = row.ends.map(ends => ends.map(end => {
+      const ring = [];
+      for (; start < end; start += 2) ring.push([xy[start], xy[start + 1]]);
+      return ring;
+    }));
+    const value = row.multi ? {type:"MultiPolygon", coordinates:polygons}
+                            : {type:"Polygon", coordinates:polygons[0]};
+    Object.defineProperty(this, "geometry", {value, writable:true, enumerable:true, configurable:true});
+    return value;
+  }
+
+  function unpack(pack) {
+    if (pack.version !== 1) throw Error("Unknown section index format");
+    const buf = Uint8Array.fromBase64 ? Uint8Array.fromBase64(pack.data) :
+      Uint8Array.from(atob(pack.data), c => c.charCodeAt(0));
+    let offset = 0, pos = 0, fix = 0, x = 0, y = 0;
+    const coords = new Float64Array(pack.values);
+    const features = [];
+    // Unsigned variable-length integers, with zigzag deltas in 1/100000
+    // degree units. Exact exceptions are stored as source doubles.
+    function read() {
+      let n = 0, shift = 0, byte;
+      do {
+        if (shift > 28 || offset >= buf.length) throw Error("Invalid section index");
+        byte = buf[offset++];
+        n |= (byte & 127) << shift;
+        shift += 7;
+      } while (byte & 128);
+      return n;
+    }
+    function delta() {
+      const n = read();
+      return (n >>> 1) ^ -(n & 1);
+    }
+    function coordinate(n) {
+      const exact = pack.precise[fix];
+      return exact && exact[0] === pos ? pack.precise[fix++][1] : n / 100000;
+    }
+    for (let i=0; i<pack.count; ++i) {
+      const label = pack.labels[read()], sec = read(), count = read(), start = pos;
+      const properties = {key:label[0]+" S"+sec, twp:label[0], sec, plssid:label[1]};
+      if (label.length === 4) properties.division = label[3];
+      properties.county = label[2];
+      let west=Infinity, south=Infinity, east=-Infinity, north=-Infinity, sx=0, sy=0;
+      const ends = [];
+      for (let p=0; p<(count || 1); ++p) {
+        const rings = [];
+        for (let r=read(); r>0; --r) {
+          for (let n=read(); n>0; --n) {
+            const lon = coordinate(x += delta()); coords[pos++] = lon;
+            const lat = coordinate(y += delta()); coords[pos++] = lat;
+            west=Math.min(west,lon); south=Math.min(south,lat);
+            east=Math.max(east,lon); north=Math.max(north,lat);
+            sx+=lon; sy+=lat;
+          }
+          rings.push(pos);
+        }
+        ends.push(rings);
+      }
+      const feature = {type:"Feature", properties};
+      const n = (pos-start)/2;
+      byFeature.set(feature, {start, ends, multi:!!count, box:[west,south,east,north], center:[sy/n,sx/n]});
+      Object.defineProperty(feature,"geometry",{get:geometry,enumerable:true,configurable:true});
+      features.push(feature);
+    }
+    if (offset!==buf.length || pos!==coords.length || fix!==pack.precise.length)
+      throw Error("Incomplete section index");
+    xy = coords;
+    root.NM_SECTIONS = {type:"FeatureCollection", features};
+  }
+
+  // Leaflet 1.9.4 Canvas. Use one path in the renderer so a statewide drag
+  // doesn't dispatch events to 110,064 individual layers. Keep a polygon
+  // per source row for the list, CSV, bounds, filters, styles and hit tests.
+  function build(geo, renderer, centers) {
+    if (!xy || !(renderer instanceof L.Canvas) || !byFeature.has(geo.features[0])) return null;
+    const projected = new Float64Array(xy.length);
+    const Cell = L.Polygon.extend({
+      initialize(feature) {
+        this.feature = feature;
+        this.row = byFeature.get(feature);
+        this._renderer = renderer;
+        this._parts = [];
+        L.setOptions(this, {weight:0.5, color:"#8a8272", fillOpacity:0.1});
+        centers[feature.properties.key] = this.row.center;
+      },
+      getBounds() {
+        const b = this.row.box;
+        return this._bounds ||= L.latLngBounds([b[1],b[0]],[b[3],b[2]]);
+      },
+      getLatLngs() {
+        return this._latlngs ||= L.GeoJSON.geometryToLayer(this.feature).getLatLngs();
+      },
+      setStyle(style) {
+        const change = this.options.weight !== style.weight;
+        Object.assign(this.options, style);
+        if (change && this._rawPxBounds) this._updateBounds();
+        return this;
+      },
+      projectCell(map, scale, origin, bounds) {
+        const row = this.row, ll = L.latLng(0,0);
+        let i = row.start;
+        const rings = [], pixels = new L.Bounds();
+        for (const polygon of row.ends) for (const end of polygon) {
+          // Polygon._convertLatLngs omits the closing duplicate for display.
+          const ring = [];
+          for (; i<end-2; i+=2) {
+            if (!projected[i]) {
+              ll.lng=xy[i]; ll.lat=xy[i+1];
+              const point = map.project(ll,0);
+              projected[i]=point.x; projected[i+1]=point.y;
+            }
+            const q = new L.Point(Math.round(projected[i]*scale)-origin.x,
+                                  Math.round(projected[i+1]*scale)-origin.y);
+            ring.push(q);
+            pixels.extend(q);
+          }
+          rings.push(ring);
+          i=end;
+        }
+        this._rawPxBounds=pixels;
+        this._updateBounds();
+        this.whole=bounds.contains(this._pxBounds);
+        if (this.whole) this._parts=rings;
+        else {
+          this._rings=rings;
+          this._clipPoints();
+          this._rings=null;
+        }
+        this._simplifyPoints();
+      }
+    });
+    const cells = geo.features.map(feature => new Cell(feature));
+    const Grid = L.Path.extend({
+      initialize(options) { L.setOptions(this,options); },
+      eachLayer(fn, ctx) { for (const c of cells) fn.call(ctx,c); return this; },
+      getLayers() { return cells.slice(); },
+      hasLayer(c) { return c instanceof Cell; },
+      getBounds() {
+        const bounds = L.latLngBounds([]);
+        for (const c of cells) bounds.extend(c.getBounds());
+        return bounds;
+      },
+      _project() {}, // Wait for the final padded Canvas bounds at moveend.
+      _update() {
+        const map = this._map, r = this._renderer;
+        if (!map || r._postponeUpdatePaths) return;
+        const b=r._bounds, origin=map.getPixelOrigin(), zoom=map.getZoom();
+        const pan=this.origin?.equals(origin) && this.zoom===zoom;
+        const nw=map.layerPointToLatLng(b.min.subtract([8,8]));
+        const se=map.layerPointToLatLng(b.max.add([8,8]));
+        const scale=map.getZoomScale(zoom,0);
+        this._pxBounds=b;
+        this.origin=origin.clone();
+        this.zoom=zoom;
+        this.visible=[];
+        for (const c of cells) {
+          const box=c.row.box;
+          if (box[0]>se.lng || box[2]<nw.lng || box[1]>nw.lat || box[3]<se.lat) {
+            if (c._pxBounds) {
+              c._parts=[];
+              c._pxBounds=c._rawPxBounds=null;
+            }
+            continue;
+          }
+          if (!(pan && c._pxBounds && c.whole && b.contains(c._pxBounds)))
+            c.projectCell(map,scale,origin,b);
+          if (c._parts.length) this.visible.push(c);
+        }
+      },
+      _updatePath() {
+        const r=this._renderer;
+        if (!r._drawing) return;
+        for (const c of this.visible) {
+          if (!r._redrawBounds || c._pxBounds.intersects(r._redrawBounds))
+            r._updatePoly(c,true);
+        }
+      },
+      _containsPoint(pt) { return this.visible.some(c=>c._containsPoint(pt)); },
+      restyle() { if (this._map) this._renderer._requestRedraw(this); }
+    });
+    return new Grid({renderer});
+  }
+  root.NMSectionGrid = {unpack, build, bounds:f=>byFeature.get(f)?.box};
+})(window);

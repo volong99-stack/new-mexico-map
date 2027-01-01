@@ -30,25 +30,57 @@ function mount(o){
   let x=0,y=0,n=0;for(const r of rings)for(const p of r){x+=p[0];y+=p[1];n++;}twpCent.set(k,[y/n,x/n]);
  }
  const SEC_Z=12,FULL_Z=14,TWP_Z_SEC=11,TWP_Z_TWP=9;
+ // Reuse overlapping labels on a pan. A feature (not a potentially
+ // repeated section key) identifies each source row. Keep native markers,
+ // pixel rounding, stacking and the original section-then-township order.
+ let shown=new Map(),lastMode;
  function draw(){
-  labels.clearLayers();
+  const z=map.getZoom(),grid=state.grid,full=z>=FULL_Z;
+  const mode=grid+":"+(full?"full":z>=SEC_Z?"section":"township");
+  if(!box?.checked||!map.hasLayer(labels)||mode!==lastMode){
+   labels.clearLayers();shown.clear();lastMode=mode;
+  }
   if(!box?.checked||!map.hasLayer(labels))return;
-  const z=map.getZoom(),b=map.getBounds().pad(0.1),grid=state.grid;let nS=0,nT=0;
+  const b=map.getBounds().pad(0.1),next=new Map();
+  let nS=0,nT=0;
+  function put(id,ll,key,txt,kind,cls,width){
+   let m=shown.get(id);
+   if(!m){
+    const height=kind==="township"?16:14;
+    const icon=L.divIcon({className:"nm-plss-label"+cls,html:"",iconSize:[width,height],iconAnchor:[width/2,height/2]});
+    m=L.marker(ll,{pane:"nmPlssLabels",interactive:false,keyboard:false,icon}).on("add",ev=>{
+     const e=ev.target.getElement();
+     if(e){e.textContent=txt;e.dataset.plss=key;e.dataset.kind=kind;}
+    });
+    labels.addLayer(m);
+   }
+   next.set(id,m);
+  }
   if(grid==="sections"&&z>=SEC_Z){
-   for(const f of window.NM_SECTIONS?.features||[]){const p=f.properties,c=state.centroids[p.key];if(!c||!b.contains(c))continue;
-    const full=z>=FULL_Z,txt=full?p.twp+" Sec "+p.sec:String(p.sec);
-    labels.addLayer(L.marker(c,{pane:"nmPlssLabels",interactive:false,keyboard:false,icon:L.divIcon({className:"nm-plss-label"+(full?" full":""),html:"",iconSize:[full?120:30,14],iconAnchor:[full?60:15,7]})}).on("add",ev=>{const e=ev.target.getElement();if(e){e.textContent=txt;e.dataset.plss=p.key;e.dataset.kind="section";}}));nS++;}
+   for(const f of window.NM_SECTIONS?.features||[]){
+    const p=f.properties,c=state.centroids[p.key];if(!c||!b.contains(c))continue;
+    put(f,c,p.key,full?p.twp+" Sec "+p.sec:String(p.sec),"section",full?" full":"",full?120:30);nS++;
+   }
   }
   if((grid==="sections"&&z>=TWP_Z_SEC)||(grid==="townships"&&z>=TWP_Z_TWP)){
    for(const [k,c] of twpCent){if(!b.contains(c))continue;
-    const ll=grid==="sections"&&z>=SEC_Z?[c[0]+0.012,c[1]]:c; // keep the township tag clear of the centre section number
-    labels.addLayer(L.marker(ll,{pane:"nmPlssLabels",interactive:false,keyboard:false,icon:L.divIcon({className:"nm-plss-label twp",html:"",iconSize:[110,16],iconAnchor:[55,8]})}).on("add",ev=>{const e=ev.target.getElement();if(e){e.textContent=k;e.dataset.plss=k;e.dataset.kind="township";}}));nT++;}
+    const ll=grid==="sections"&&z>=SEC_Z?[c[0]+0.012,c[1]]:c;
+    put(k,ll,k,k,"township"," twp",110);nT++;
+   }
+  }
+  for(const [id,m] of shown)if(!next.has(id))labels.removeLayer(m);
+  shown=next;
+  let cursor=pane.firstChild;
+  for(const m of shown.values()){
+   const node=m.getElement();
+   if(node===cursor)cursor=cursor.nextSibling;
+   else pane.insertBefore(node,cursor);
   }
   pane.dataset.sections=String(nS);pane.dataset.townships=String(nT);
  }
  function syncLabels(){if(box?.checked){if(!map.hasLayer(labels))labels.addTo(map);}else if(map.hasLayer(labels))map.removeLayer(labels);draw();}
  box?.addEventListener("change",syncLabels);
- map.on("moveend zoomend",draw);
+ map.on("moveend",draw);
  document.querySelectorAll('input[name="grid"]').forEach(r=>r.addEventListener("change",()=>setTimeout(draw,0)));
  syncLabels();
  /* ---------------- Part 13: legend ---------------- */

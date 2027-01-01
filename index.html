@@ -376,7 +376,12 @@
 <!-- core data (local .js globals — works from file://) -->
 <script src="data/counties.js"></script>
 <script>window.NMApiCounties={"30028": "Los Alamos", "30025": "Lea", "30041": "Roosevelt", "30037": "Quay", "30005": "Chaves", "30049": "Santa Fe", "30017": "Grant", "30057": "Torrance", "30061": "Valencia", "30023": "Hidalgo", "30053": "Socorro", "30043": "Sandoval", "30015": "Eddy", "30031": "McKinley", "30029": "Luna", "30019": "Guadalupe", "30033": "Mora", "30045": "San Juan", "30035": "Otero", "30003": "Catron", "30047": "San Miguel", "30013": "Do\u00f1a Ana", "30039": "Rio Arriba", "30011": "De Baca", "30027": "Lincoln", "30007": "Colfax", "30051": "Sierra", "30006": "Cibola", "30021": "Harding", "30009": "Curry", "30059": "Union", "30055": "Taos", "30001": "Bernalillo"};window.NMCountyNames=Object.values(NMApiCounties).sort();</script>
-<script src="data/sections.js"></script>
+<script src="section-grid.js"></script>
+<script src="data/sections-packed.js"></script>
+<script>
+  // The original GeoJSON also works if the optional index is unavailable.
+  if(!window.NM_SECTIONS)document.write('<script'+' src="data/sections.js"><\/script>');
+</script>
 <script src="manual-plss.js"></script>
 <script src="manual-store.js"></script>
 
@@ -388,7 +393,6 @@
 <script src="production-intervals.js"></script>
 <script src="data/srp.js"></script>
 <script src="data/status-counts.js"></script>
-<script src="data/bottom-holes.js"></script>
 <script src="data/facilities.js"></script>
 <script src="bottomhole-facilities.js"></script>
 <link rel="stylesheet" href="sublayers/switches.css">
@@ -413,10 +417,24 @@ const state = { grid:null, metric:null, formation:"", gridCounty:null,
   series:{}, seriesLoaded:{}, wellsSummary:null, srp: window.NM_SRP||null,
   layers:{}, centroids:{} };
 
+// The holding screen and the well views may request the same inventory.
+// Share in-flight reads only, so a failed request or a refresh can retry.
+const nmPendingScripts=new Map();
 function loadScript(src){
-  return new Promise((res, rej)=>{
+  if(nmPendingScripts.has(src))return nmPendingScripts.get(src);
+  const request=new Promise((resolve,reject)=>{
     const s=document.createElement("script"); s.src=src;
-    s.onload=res; s.onerror=rej; document.body.appendChild(s); });
+    s.onload=resolve;
+    s.onerror=()=>{s.remove();reject(new Error("Could not load "+src));};
+    document.body.appendChild(s);
+  }).finally(()=>nmPendingScripts.delete(src));
+  nmPendingScripts.set(src,request);
+  return request;
+}
+
+async function ensureBottomHoles(){
+  if(!window.NM_BOTTOM_HOLES)await loadScript("data/bottom-holes.js");
+  if(!window.NM_BOTTOM_HOLES)throw new Error("Bottom-hole inventory unavailable.");
 }
 
 const map = L.map("map").setView([34.45,-106.05], 7);
@@ -553,8 +571,10 @@ const NMMap2DBands=window.NMMap2DBands=Object.freeze({COUNT:8,
   index:t=>Math.max(0,Math.min(7,Math.floor(8*t))),
   center:i=>(i+.5)/8,
   gradient:colorAt=>"linear-gradient(90deg,"+Array.from({length:8},(_,i)=>colorAt((i+.5)/8)+" "+i*12.5+"% "+(i+1)*12.5+"%").join(",")+")"});
-const gridColor=t=>ramp(NMMap2DBands.on()?NMMap2DBands.center(NMMap2DBands.index(t)):t);
 function colorScale(vals){
+  // Read preferences once for this scale, outside the statewide cell loop.
+  const bands=NMMap2DBands.on()?Array.from({length:NMMap2DBands.COUNT},(_,i)=>ramp(NMMap2DBands.center(i))):null;
+  const gridColor=t=>bands?bands[NMMap2DBands.index(t)]:ramp(t);
   const v = vals.filter(x=>x!=null && x>0);
   if(!v.length) return ()=> "#eee";
   if(state.metric==="Di"){ const lo=Math.min(...v), hi=Math.max(...v);
@@ -588,10 +608,10 @@ function styleGrid(){
   updateGridReading();
   const layer = state.layers[state.grid]; if(!layer) return;
   const stats = selectedGridStats(state.grid);
-  const vals = [];
+  const vals = [], county = $("fCounty").value;
   layer.eachLayer(l=>{
     const p=l.feature.properties;
-    if(!p.grid_binding_status&&(!$("fCounty").value||p.county===$("fCounty").value))vals.push(metricVal(stats[p.key]));
+    if(!p.grid_binding_status&&(!county||p.county===county))vals.push(metricVal(stats[p.key]));
   });
   const scale = colorScale(vals);
   const pos = vals.filter(x=>x!=null&&x>0);
@@ -608,11 +628,12 @@ function styleGrid(){
   layer.eachLayer(l=>{
     const cell = l.feature.properties.grid_binding_status?null:stats[l.feature.properties.key];
     let show = true;
-    if($("fCounty").value && l.feature.properties.county !== $("fCounty").value) show=false;
+    if(county && l.feature.properties.county !== county) show=false;
     const v = show ? metricVal(cell) : null;
     l.setStyle({weight: state.grid==="sections"?0.4:1, color:"#8a8272",
       fillColor: scale(v), fillOpacity:covered?.(l) ? 0 : (nmEvidenceSurfaceActive||nmPlssOverlayActive) ? (v==null?0.02:0.14) : (v==null?0.06:0.72)});
   });
+  layer.restyle?.();
 }
 function nmTownshipGeometry(geo){
   if(!geo || !Array.isArray(geo.features)) return geo;
@@ -626,6 +647,10 @@ function nmTownshipGeometry(geo){
 
 function buildGrid(name){
   const geo = name==="sections"? window.NM_SECTIONS : nmTownshipGeometry(window.NM_TOWNSHIPS);
+  if(name==="sections"){
+    const packed = window.NMSectionGrid?.build(geo,canvasRenderer,state.centroids);
+    if(packed)return state.layers[name]=packed;
+  }
   const layer = L.geoJSON(geo, {renderer:canvasRenderer,
     style:{weight:0.5,color:"#8a8272",fillOpacity:0.1},
     onEachFeature:(f,l)=>{
@@ -1286,8 +1311,18 @@ async function toggleWells(on){
     nmNotifyWellFilters();
     return;
   }
-  await ensureWellsPts();
-  await ensureIdle();
+  if($("status").textContent.endsWith(" Turn Wells on to retry."))$("status").textContent="";
+  // Finish both loads before reporting a failure. Loading the points also
+  // updates the status line, and must not erase the retry instructions.
+  const loads=await Promise.allSettled([ensureWellsPts().then(ensureIdle),ensureBottomHoles()]);
+  if(gen!==nmWellGeneration||!$("lyWells").checked)return;
+  const failed=loads.find(load=>load.status==="rejected");
+  if(failed){
+    $("lyWells").checked=false;
+    toggleWells(false);
+    $("status").textContent=failed.reason.message+" Turn Wells on to retry.";
+    return;
+  }
   if($("nmMatchWells").checked)await ensureSummary();
   else ensureSummary();
   if(gen!==nmWellGeneration || !$("lyWells").checked)return;
@@ -1515,13 +1550,15 @@ function pickAt(pt,forPanel=false){
   }}]:[];
   function add(group, toHit){
     if(!group || !map.hasLayer(group)) return;
-    group.eachLayer(layer=>{
+    const visit=layer=>{
       if(layer._pxBounds && !layer._pxBounds.contains(pt)) return;
       if(typeof layer._containsPoint==="function" && layer._containsPoint(pt)){
         const hit=toHit(layer);
         if(hit) hits.push(hit);
       }
-    });
+    };
+    if(group===state.layers.sections && group.visible)group.visible.forEach(visit);
+    else group.eachLayer(visit);
   }
   function wellHit(p){
     if(!p||!nmWellVisible(p))return null;
@@ -2326,6 +2363,8 @@ NMSublayers.watch(key=>{
   queueMicrotask(countyStatus);
   state.layers.counties = L.geoJSON(window.NM_COUNTIES,
     {interactive:false, style:{weight:2,color:"#444",fillOpacity:0}}).addTo(map);
+  if(nmHasCamera)map.setView([nmCamera.lat,nmCamera.lng],nmCamera.zoom,{animate:false,reset:true});
+  else map.fitBounds(state.layers.counties.getBounds());
   nmGridChoices();
   for(const id of ["fStatus","fIdle","fIdleBand","fSpud","areaAuto","layerListFilterOn","q","fmSearch"]){
     const field=$(id),saved=nmSavedMap[id],flag=field.type==="checkbox";
@@ -2353,8 +2392,6 @@ if(window.NMIntervals){
   syncGridControls();
   nmLastWellFilters=nmWellFilterInputs();
   if(!$("lyCounty").checked)map.removeLayer(state.layers.counties);
-  if(nmHasCamera)map.setView([nmCamera.lat,nmCamera.lng],nmCamera.zoom,{animate:false,reset:true});
-  else map.fitBounds(state.layers.counties.getBounds());
 })();
 </script>
 <script src="OSE-Overlay-QA/integrated-ose.js"></script>
@@ -2379,7 +2416,12 @@ if(window.NMIntervals){
     if(point?.manual)return NMManualUI.open(point);
    const version=beginDetail(false,fromRank);
    chooseExport(null);$("detail").textContent="Loading well "+id+"…";
-   await ensureSummary(); if(version!==detailVersion)return;
+   try{await Promise.all([ensureSummary(),ensureBottomHoles()]);}
+   catch(error){
+     if(version===detailVersion)$("detail").textContent=error.message+" Select the well again to retry.";
+     return;
+   }
+   if(version!==detailVersion)return;
    return nmLocation.show(()=>nativeWellSelection(id,fromRank,preferredPhase,exactPoint),[id],{version:()=>detailVersion});
  };
  try{
@@ -2571,7 +2613,7 @@ for(const id of ["areaPhase","areaLength","areaEnd","areaPool","areaAuto","areaE
 </script>
 <script src="map2d-panels.js"></script>
 <script>window.NMMap2DPanelsUI=window.NMMap2DPanels.mount({map,getState:()=>state,styleGrid});</script>
-<script src="map-click-panel.js?v=20261231-nm2"></script>
+<script src="map-click-panel.js?v=nmperf1"></script>
 <script>
 // Addendum A–C mount. Accessors reuse the map's own data, readings and detail views.
 // The case-record call of a map click, shared with the lease & agreement search.
@@ -2598,7 +2640,7 @@ function nmFitCase(feature){
 // Is a BLM category, or one of its records, on the map: master switch, layer checkbox and disposition sublayer.
 const nmCaseOn=(slot,p)=>nmBlm.on()&&nmCaseSlots.get(slot)?.checked&&
    (!p||!["leases","agreements"].includes(slot)||nmCaseVisible(slot,p));
-window.NMClickPanelUI=window.NMClickPanel.mount({map,L,loadScript:nmLoadCaseFile,
+window.NMClickPanelUI=window.NMClickPanel.mount({map,L,loadScript:nmLoadCaseFile,ensureBottomHoles,
  townships:()=>nmTownshipGeometry(window.NM_TOWNSHIPS),
  pickAt:pt=>pickAt(pt,true),
  caseKinds:CASE_SLOTS.map(c=>c[0]),
@@ -2768,7 +2810,7 @@ window.nmShowPoint=function(){};
 </script>
 <link rel="stylesheet" href="map-legend.css">
 <script src="map-legend.js"></script>
-<script src="map-extras.js"></script>
+<script src="map-extras.js?v=nmperf1"></script>
 <script>window.NMMapExtras=window.NMMapExtrasModule.mount({map,L,state,styleGrid,loadScript,ramp,colorScale,metricVal,selectedGridStats,gridNumber,
  statusColors:STATUS_COLORS,symbols:nmSymbols,wellsOn:()=>!!(wellsLayer&&map.hasLayer(wellsLayer)),gridOn:()=>!!(state.layers[state.grid]&&map.hasLayer(state.layers[state.grid])),
  caseLayer:slot=>state.layers[slot],nmIntegrated:()=>nmIntegrated});</script>
