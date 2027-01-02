@@ -1,0 +1,42 @@
+api,county,idle_last,gotech_last_positive,lookup_month,lookup_code,ocd_full_month_lease_code,ocd_interval_codes,gotech_land_type_outside_lea_eddy,wells_public_last_outside_lea_eddy,reason,prior_mineral,mineral,gotech_archive_and_row,ocd_wellhistory_ordinal_start_end_exclusive_code
+30-005-20230,Chaves,2002-07,2002-07,2002-07,F,P,P,F,2002-07,OCD lease code differs,Federal,Undetermined,Chaves2002.zip:408,211904:1999-06-01/2007-02-01:P
+30-005-20327,Chaves,2010-05,2010-05,2010-05,P,F,F,P,2010-05,OCD lease code differs,Private,Undetermined,Chaves2010.zip:777,221309:2001-08-01/2010-10-28:F
+30-005-20439,Chaves,1990-06,1990-06,1990-06,F,P,P,F,1990-06,OCD lease code differs,Federal,Undetermined,Chaves1990.zip:65,164143:1977-07-01/1998-02-11:P
+30-005-20524,Chaves,1999-04,1999-04,1999-04,P,F,F,P,1999-04,OCD lease code differs,Private,Undetermined,Chaves1999.zip:556,194618:1995-11-01/1999-06-01:F
+30-005-20719,Chaves,1980-11,1980-11,1980-11,F,,,F,1980-11,no OCD interval in month,Federal,Undetermined,Chaves1980.zip:6,183015:1993-09-28/2002-09-01:F|225896:2002-09-01/2010-11-16:F|264259:2010-11-16/2012-07-27:F|318913:2012-07-27/2022-05-02:F|776:2022-05-02/9999-12-31:F
+30-005-60469,Chaves,2000-12,2000-12,2000-12,P,F,F,P,2000-12,OCD lease code differs,Private,Undetermined,Chaves2000.zip:2409,212948:1999-10-01/2001-01-01:F
+30-005-63679,Chaves,2015-02,2015-02,2015-02,S,F,F,S,2015-02,OCD lease code differs,State,Undetermined,Chaves2015.zip:101,259162:2009-08-17/2016-05-18:F
+30-015-01999,Eddy,1992-12,1992-12,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Eddy1992.zip:4017,14117:1993-05-01/9999-12-31:S
+30-015-04423,Eddy,1992-12,1992-12,,,,,,,lookup absent. blank or unknown OCD code,Undetermined,Undetermined,Eddy1992.zip:4837,19749:1900-01-01/9999-12-31:-
+30-015-10368,Eddy,1974-04,1974-04,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Eddy1974.zip:28,16210:1976-07-01/9999-12-31:F
+30-015-22872,Eddy,1986-04,1986-04,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Eddy1986.zip:4,11304:1989-05-01/9999-12-31:S
+30-015-24450,Eddy,1978-10,1978-10,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Eddy1978.zip:20,172048:1983-12-01/1994-12-01:F|189764:1994-12-01/1996-11-01:F|200691:1996-11-01/2002-07-01:F|3948:2002-07-01/9999-12-31:F
+30-015-25290,Eddy,1996-03,1996-03,,,,,,,lookup absent. blank or unknown OCD code,Undetermined,Undetermined,Eddy1996.zip:6466,22587:1900-01-01/9999-12-31:-
+30-025-02569,Lea,1992-12,1992-12,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1992.zip:12155,38837:1994-01-11/9999-12-31:S
+30-025-03428,Lea,1992-12,1992-12,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1992.zip:8966,51648:1994-01-11/9999-12-31:S
+30-025-04371,Lea,1991-06,1991-06,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1991.zip:57,43784:1994-01-11/9999-12-31:S
+30-025-09308,Lea,1974-06,1974-06,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1974.zip:12,318039:1994-04-05/2006-01-01:S|57693:2006-01-01/9999-12-31:S
+30-025-12561,Lea,1994-03,1994-03,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1994.zip:14970,50205:1994-11-28/9999-12-31:F
+30-025-20767,Lea,1992-12,1992-12,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1992.zip:3665,186444:1994-05-03/1995-03-01:F|190936:1995-03-01/1997-03-01:F|58734:1997-03-01/9999-12-31:F
+30-025-23524,Lea,1978-11,1978-11,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1978.zip:5,77547:1992-04-20/9999-12-31:S
+30-025-26481,Lea,1990-01,1990-01,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1990.zip:20,182985:1993-09-21/1997-03-01:P|62077:1997-03-01/9999-12-31:P
+30-025-27200,Lea,1982-09,1982-09,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1982.zip:41,319699:1983-01-01/1994-06-14:P|81285:1994-06-14/9999-12-31:P
+30-025-32323,Lea,1992-12,1992-12,,,,,,,lookup absent. no OCD interval in month,Undetermined,Undetermined,Lea1992.zip:6398,319956:1993-12-03/1994-12-24:S|65239:1994-12-24/9999-12-31:S
+30-031-20199,McKinley,1980-05,1980-05,1980-05,P,F,F,P,1980-05,OCD lease code differs,Private,Undetermined,McKinley1980.zip:3,152451:1900-01-01/1993-01-01:F
+30-031-20717,McKinley,2012-07,2012-07,2012-07,S,P,P,S,2012-07,OCD lease code differs,State,Undetermined,McKinley2012.zip:105,251369:2007-08-31/2012-10-12:P
+30-039-05707,Rio Arriba,1993-03,1993-03,1993-03,J,S,S,J,1993-03,OCD lease code differs,Jicarilla,Undetermined,Rio Arriba1993.zip:2527,179192:1991-03-01/1995-09-01:S
+30-039-21298,Rio Arriba,2016-03,2016-03,2016-03,J,F,F,J,2016-03,OCD lease code differs,Jicarilla,Undetermined,Rio Arriba2016.zip:2230,204539:1997-08-01/2016-07-28:F
+30-039-23392,Rio Arriba,1982-05,1982-05,1982-05,S,,,S,1982-05,no OCD interval in month,State,Undetermined,Rio Arriba1982.zip:3,173763:1985-03-01/1995-09-01:S|111481:1995-09-01/9999-12-31:S
+30-045-08131,San Juan,2020-08,2020-08,2020-08,P,,F|P,P,2020-08,multiple OCD codes,Private,Undetermined,San Juan2020.zip:5749,147361:1900-01-01/2020-08-24:F|121857:2020-08-24/9999-12-31:P
+30-045-08705,San Juan,1999-02,1999-02,1999-02,P,F,F,P,1999-02,OCD lease code differs,Private,Undetermined,San Juan1999.zip:6880,190037:1995-01-01/2003-12-01:F
+30-045-09711,San Juan,1992-12,1992-12,1992-12,P,F,F,P,1992-12,OCD lease code differs,Private,Undetermined,San Juan1992.zip:5151,161452:1954-07-20/1997-08-01:F
+30-045-09717,San Juan,1990-06,1990-06,1990-06,P,F,F,P,1990-06,OCD lease code differs,Private,Undetermined,San Juan1990.zip:130,319077:1900-01-01/1994-06-11:F
+30-045-10048,San Juan,1993-01,1993-01,1993-01,P,F,F,P,1993-01,OCD lease code differs,Private,Undetermined,San Juan1993.zip:204,143981:1900-01-01/1996-01-01:F
+30-045-13282,San Juan,2015-12,2015-12,2015-12,F,I,I,F,2015-12,OCD lease code differs,Federal,Undetermined,San Juan2015.zip:2033,218250:2000-10-01/2017-12-06:I
+30-045-13411,San Juan,1992-12,1992-12,1992-12,P,F,F,P,1992-12,OCD lease code differs,Private,Undetermined,San Juan1992.zip:3233,143447:1900-01-01/1994-07-01:F
+30-045-21182,San Juan,1987-12,1987-12,1987-12,P,F,F,P,1987-12,OCD lease code differs,Private,Undetermined,San Juan1987.zip:10,161738:1973-04-01/1993-10-01:F
+30-045-21705,San Juan,1993-02,1993-02,1993-02,U,F,F,U,1993-02,OCD lease code differs,Ute,Undetermined,San Juan1993.zip:3961,319543:1975-03-01/1994-01-25:F
+30-045-25137,San Juan,2018-02,2018-02,2018-02,F,N,N,F,2018-02,OCD lease code differs,Federal,Undetermined,San Juan2018.zip:5625,171163:1983-02-01/2020-06-30:N
+30-045-25949,San Juan,2016-07,2016-07,2016-07,N,F,F,N,2016-07,OCD lease code differs,Navajo,Undetermined,San Juan2016.zip:9688,233721:2003-12-01/2018-04-13:F
+30-045-28213,San Juan,1995-06,1995-06,1995-06,U,F,F,U,1995-06,OCD lease code differs,Ute,Undetermined,San Juan1995.zip:11329,188362:1994-08-10/1995-08-01:F
+30-045-31651,San Juan,2016-10,2016-10,2016-10,P,F,F,P,2016-10,OCD lease code differs,Private,Undetermined,San Juan2016.zip:431,271724:2013-05-10/2018-03-09:F

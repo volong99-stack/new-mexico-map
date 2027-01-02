@@ -34,6 +34,10 @@
       }
       function selectedReport(node, row) {
         report(node, row);
+        if (row && typeof row === "object" && !row.source_id) {
+          try { Object.defineProperty(row, "source_id", {value: "ose", configurable: true}); }
+          catch (e) { /* The detail still names the OSE source when the row cannot be extended. */ }
+        }
         global.NMPointDetails?.enrich?.(node, row);
       }
       const module = global.NMOSEIntegrated;

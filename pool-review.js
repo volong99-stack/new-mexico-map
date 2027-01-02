@@ -31,18 +31,23 @@ function summary(host,api,{point,well,ambiguous,inside=false}={}){
   if(!panel.isConnected)return;
   const ids=x.byAPI.get(api)||[];
   section.replaceChildren();
-  if(!ids.length){section.textContent="No Recovery stream for API "+api+". Missing history does not imply zero.";return;}
+   if(!ids.length){
+     section.textContent=/^300(?:15|25)/.test(api)?"No Recovery stream for API "+api+" in the Lea and Eddy crosswalk. Missing history does not imply zero.":"The Recovery crosswalk covers only Lea and Eddy. See the separate GO-TECH history for this API where available.";
+     return;
+   }
   const r=x.rows[ids[0]],d=make(section,"details");
   const warn=ids.some(i=>["conflict","mixed","unclassified","missing"].includes(x.rows[i][4])||x.rows[i][5].length);
-  make(d,"summary","Recovery · "+ids.length+" stream"+(ids.length>1?"s":"")+(r[7]>1?" · "+r[7]+" UWI candidates":"")+(warn?" · review labels":""));
+  make(d,"summary","Recovery (Lea and Eddy) · "+ids.length+" stream"+(ids.length>1?"s":"")+(r[7]>1?" · "+r[7]+" UWI candidates":"")+(warn?" · review labels":""));
   make(d,"p","Joined by API-10 only. Pools are reporting labels. No branch attribution, completion assignment or addition of stream volumes. Access row links refer to the staged snapshot.");
   make(d,"p","Access · GO-TECH summary row "+(r[8]||"unmatched")+" · OCD row "+(r[9]||"unmatched"));
-  for(const i of ids){
+   const rawAvailable=typeof window.NMReferenceStage?.production==="function"&&typeof window.LeaEddyRecovery?._monthly==="function";
+   if(!inside&&!rawAvailable)make(d,"p","This public edition includes crosswalk labels only. Raw monthly Recovery streams are unavailable. GO-TECH history is a separate source.");
+   for(const i of ids){
    const a=x.rows[i],box=make(d,"div",null,"nm-stream");
    make(box,"b","#"+i+" · "+(x.pools[a[1]]||"Unknown pool"));
    make(box,"div",(x.intervals[a[2]]||"Unknown interval")+" · "+(a[3]||"Unclassified")+" · map comparison "+a[4]);
    make(box,"div","Archive comparison "+a[10]+(a[5].length?" · "+a[5].join(", "):""));
-   if(!inside){
+     if(!inside&&rawAvailable){
     const raw=make(box,"details",null,"nm-raw-stream");
     make(raw,"summary","View source history");
     raw.ontoggle=async()=>{

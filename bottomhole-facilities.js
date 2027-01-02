@@ -35,35 +35,59 @@ function locations(entry) {
   return [{ ...b, section: entry.bottomHoleSection, footage: entry.bottomHoleFootage, ...entry.sourceFields }, ...list];
 }
 const isPrimary = (e, r) => r.latitude === e.bottomHole.latitude && r.longitude === e.bottomHole.longitude;
+// The regional inventory stores section/footage calls. Its decimals are
+// placements for drawing only. A GO-TECH summary can lack a roster point.
+function databaseBottom(api) {
+  const key = String(api).replace(/^(\d{2})(\d{3})(\d{5})$/, "$1-$2-$3");
+  const entry = global.NM_BOTTOM_HOLES?.[key];
+  return entry?.bottomHole && entry.bottomHoleSection && entry.bottomHoleFootage ? entry : null;
+}
+function bottomFields(api) {
+  const e = databaseBottom(api);
+  if (!e) return {bottom_hole:"unavailable"};
+  const row = {bottom_hole:"footage-stated", bottom_section:e.bottomHoleSection, bottom_footage:e.bottomHoleFootage};
+  const records = locations(e);
+  if (records.length > 1) row.bottom_records = records.map(r =>
+    ["footage-stated", r.section, r.footage].filter(Boolean).join(" · ")).join("; ");
+  return row;
+}
+function bottomText(entry, r, chosen) {
+  const section = r.section || (chosen && entry.bottomHoleSection) || "";
+  const footage = r.footage || (chosen && entry.bottomHoleFootage) || "";
+  const ind = { A: "Actual", P: "Proposed" }[r.bh_psd_act_ind];
+  const pool = r.pool_idn && "Pool " + r.pool_idn;
+  return ["footage-stated", section, footage, ind, pool].filter(Boolean).join(" · ");
+}
 function entryFor(p){
-  if (!p.manual) return global.NM_BOTTOM_HOLES?.[p[2]];
+  if (!p.manual) return databaseBottom(p[2]);
   if (p.manual.pathType === "multi-point") return { nodes: global.NMManualWells.pathNodes(p.manual) };
   const b = p.manual.bottom;
   return b && {bottomHole:{latitude:b.lat,longitude:b.lng}, distinctFromSurface:b.lat!==p[1] || b.lng!==p[0]};
 }
 const additional = entry => locations(entry).filter(r => !isPrimary(entry, r));
 function wellRows(p, api = p?.[2]) {
-  const key = String(api).replace(/^(\d{2})(\d{3})(\d{5})$/, "$1-$2-$3");
-  const e = global.NM_BOTTOM_HOLES?.[key];
-  const surface = p ? [p[1], p[0]] : e ? [e.surface.latitude, e.surface.longitude] : null;
-  if (!surface) return [];
-  const rows = [["Surface location", [surface.join(", "), p?.[8] || e?.surfaceSection].filter(Boolean).join(" · ")]];
+  const e = databaseBottom(api);
+  // The summary-only records have a (0, 0) placeholder. It cannot establish
+  // a surface-to-bottom distance or support a depth comparison.
+  const surface = p ? [p[1], p[0]] : e?.surface && (e.surface.latitude || e.surface.longitude)
+    ? [e.surface.latitude, e.surface.longitude] : null;
+  if (!surface && !e) return [["Bottom hole", "unavailable"]];
+  const rows = [["Surface location", [surface ? surface.join(", ") : "coordinates unavailable", p?.[8] || e?.surfaceSection].filter(Boolean).join(" · ")]];
   const direction = e?.directionFlag || p?.[13];
   rows.push(["Direction flag", ({V:"Vertical (V)", H:"Horizontal (H)", D:"Directional (D)"})[direction] || direction || "Not recorded"]);
-  if (!e) return rows.concat([["Bottom hole", "No placed bottom-hole location available"]]);
+  if (!e) return rows.concat([["Bottom hole", "unavailable"]]);
   const records = locations(e);
   for (const [i, r] of records.entries()) {
     const chosen = isPrimary(e, r);
     const label = records.length > 1 ? "Bottom hole " + (i + 1) + (chosen ? " (primary)" : "") : "Bottom hole";
-    rows.push([label, [r.latitude + ", " + r.longitude, r.section || (chosen && e.bottomHoleSection), r.footage || (chosen && e.bottomHoleFootage),
-      { A: "Actual", P: "Proposed" }[r.bh_psd_act_ind], r.pool_idn && "Pool " + r.pool_idn].filter(Boolean).join(" · ")]);
+    rows.push([label, bottomText(e, r, chosen)]);
   }
-  rows.push(["Primary location", e.distinctFromSurface ? num(e.distanceFeet) + " ft from surface" : "Same as surface by footage or placement tolerance"]);
-  if (e.distinctFromSurface && (direction === "V" || direction === "Vertical"))
+  if (surface) rows.push(["Primary location", e.distinctFromSurface ? num(e.distanceFeet) + " ft from surface" : "Same as surface by footage or placement tolerance"]);
+  if (surface && e.distinctFromSurface && (direction === "V" || direction === "Vertical"))
     rows.push(["Location flag", "Flagged Vertical with a different recorded bottom-hole location."]);
-  if (e.separationExceedsMeasuredDepth)
+  if (surface && e.separationExceedsMeasuredDepth)
     rows.push(["Depth flag", "Placed separation exceeds measured depth."]);
-  rows.push(["Placement", "Bottom-hole coordinates come from OCD section and footage calls placed on BLM sections. Lines show straight connections, not surveyed paths."]);
+  rows.push(["Placement", "OCD states the section and footages. The map places the call on a BLM section. No measured bottom coordinate or surveyed path is provided."]);
   return rows;
 }
 
@@ -415,5 +439,5 @@ function mount({ map, L }) {
   });
   return { bindWells, refreshFormations, syncParts, openWell, wellHits, wellBounds, facilities, syncFacilities, lineColor, facilityColor };
 }
-global.NMBottomHoleFacilities = { mount, wellRows };
+global.NMBottomHoleFacilities = { mount, wellRows, bottomFields };
 })(window);

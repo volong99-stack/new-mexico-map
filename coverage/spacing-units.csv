@@ -1,0 +1,40 @@
+spacing_unit,review_group,ocd_spacingunit_xml_row,open_ended_wchistory_row_if_no_tract,ocd_effective_date,ocd_pool,ocd_acres,ocd_type,ocd_and_map_tracts,drawn_tracts,tract_count_by_county,finding,ocd_xml_date,spacing_file
+22169,no tract,,130518,,,,,0,0,,"OCD completion reference only, no spacing or acreage row. County unknown. No shape assigned.",2026-12-18,2026-12-29
+22172,no tract,,130781,,,,,0,0,,"OCD completion reference only, no spacing or acreage row. County unknown. No shape assigned.",2026-12-18,2026-12-29
+37326,no tract,61935,426770,1991-04-30,73960,320.00,Spacing Unit,0,0,,OCD spacing record without acreage rows. County unknown. No shape assigned.,2026-12-18,2026-12-29
+41159,no tract,20815,56763,1994-05-02,23000,40.00,Spacing Unit,0,0,,OCD spacing record without acreage rows. County unknown. No shape assigned.,2026-12-18,2026-12-29
+42243,no tract,,130828,,,,,0,0,,"OCD completion reference only, no spacing or acreage row. County unknown. No shape assigned.",2026-12-18,2026-12-29
+44728,no tract,,127595,,,,,0,0,,"OCD completion reference only, no spacing or acreage row. County unknown. No shape assigned.",2026-12-18,2026-12-29
+46491,unmatched display key,24771,,1995-07-01,15475,344.95,Spacing Unit,8,8,Eddy 8,OCD 20H matches the fractional T20.2S PLSS identifier and stored polygons in Eddy.,2026-12-18,2026-12-29
+50463,unmatched display key,25266,,1998-01-08,80240,265.80,Spacing Unit,8,8,Eddy 8,OCD 20H matches the fractional T20.2S PLSS identifier and stored polygons in Eddy.,2026-12-18,2026-12-29
+51337,unmatched display key,28889,,1998-10-22,80240,233.79,Spacing Unit,8,8,Eddy 8,OCD 20H matches the fractional T20.2S PLSS identifier and stored polygons in Eddy.,2026-12-18,2026-12-29
+51735,unmatched display key,27351,,1998-10-22,79122,233.79,Spacing Unit,8,8,Eddy 8,OCD 20H matches the fractional T20.2S PLSS identifier and stored polygons in Eddy.,2026-12-18,2026-12-29
+53187,unmatched display key,62504,,2000-04-25,79122,265.80,Spacing Unit,8,8,Eddy 8,OCD 20H matches the fractional T20.2S PLSS identifier and stored polygons in Eddy.,2026-12-18,2026-12-29
+64875,no tract,35417,36899,2006-05-30,24890,40.00,Spacing Unit,0,0,,OCD spacing record without acreage rows. County unknown. No shape assigned.,2026-12-18,2026-12-29
+94915,other section county,42223,,2014-04-08,13354,160.00,Project Area,4,0,Union 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+97310,other section county,45743,,2015-07-31,96831,160.00,Project Area,4,0,Harding 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+98887,no tract,47154,39878,2016-11-22,0,320.32,Spacing Unit,0,0,,OCD spacing record without acreage rows. County unknown. No shape assigned.,2026-12-18,2026-12-29
+100952,other section county,47723,,2018-03-12,97917,280.00,Project Area,7,4,Chaves 3 | Eddy 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+101661,other section county,50310,,2018-08-07,98247,240.00,Project Area,6,4,Lea 4 | Union 2,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+102298,other section county,51031,,2017-10-26,98116,320.00,Project Area,8,4,Lea 4 | Union 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+103301,no tract,50545,140735,2019-10-02,33740,320.00,Project Area,0,0,,OCD spacing record without acreage rows. County unknown. No shape assigned.,2026-12-18,2026-12-29
+104022,other section county,53471,,2020-04-06,39350,330.28,Project Area,8,4,Eddy 4 | Union 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+104045,other section county,68060,,2020-04-08,11520,640.00,Project Area,16,8,Eddy 8 | Union 8,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+104631,other section county,68098,,2020-10-23,73520,800.00,Project Area,20,12,Eddy 12 | Otero 8,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+104758,other section county,54734,,2020-11-30,98220,480.00,Project Area,12,8,Eddy 8 | Union 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+104820,other section county,51245,,2020-12-11,97860,480.00,Project Area,12,4,Eddy 4 | Union 8,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+104848,other section county,53339,,2020-12-17,98220,320.00,Project Area,8,0,Union 8,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+106004,no tract,54514,114759,2021-11-08,74160,642.03,Spacing Unit,0,0,,OCD spacing record without acreage rows. County unknown. No shape assigned.,2026-12-18,2026-12-29
+106036,no tract,,126516,,,,,0,0,,"OCD completion reference only, no spacing or acreage row. County unknown. No shape assigned.",2026-12-18,2026-12-29
+106334,other section county,52737,,2022-02-02,96721,320.00,Project Area,8,4,Eddy 4 | Union 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+106410,other section county,68207,,2022-02-28,96721,240.00,Project Area,6,4,Eddy 4 | Union 2,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+107585,other section county,53815,,2022-12-07,5170,640.00,Spacing Unit,16,8,Lea 8 | Union 8,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+109424,other section county,55835,,2024-02-07,98220,480.00,Project Area,12,4,Colfax 8 | Eddy 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+109477,other section county,57893,,2024-02-19,96688,320.00,Project Area,8,4,Eddy 4 | Harding 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+110497,other section county,68464,,2024-08-28,52770,160.00,Project Area,4,4,Chaves 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+111185,other section county,57764,,2025-01-22,24720,401.30,Project Area,10,6,Eddy 6 | Union 4,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+112314,other section county,60412,,2025-09-26,11520,640.00,Spacing Unit,16,8,Eddy 8 | Union 8,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+113484,other section county,64800,,2026-06-26,11520,640.00,Project Area,16,8,Eddy 8 | Union 8,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+113913,other section county,60153,,2026-09-18,96721,640.00,Project Area,16,0,Otero 16,OCD descriptions match the listed PLSS locations. Verify the dedication before relying on outlying tracts.,2026-12-18,2026-12-29
+113961,no tract,60278,1619,2026-09-29,50320,320.00,Spacing Unit,0,0,,OCD spacing record without acreage rows. County unknown. No shape assigned.,2026-12-18,2026-12-29
+113964,no tract,59484,5707,2026-09-29,50320,320.00,Spacing Unit,0,0,,OCD spacing record without acreage rows. County unknown. No shape assigned.,2026-12-18,2026-12-29

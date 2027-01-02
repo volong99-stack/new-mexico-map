@@ -87,13 +87,102 @@
     if (!xy || !(renderer instanceof L.Canvas) || !byFeature.has(geo.features[0])) return null;
     const projected = new Float64Array(xy.length);
     const ll = L.latLng(0,0);
+    let overview=null;
+    // Canvas only. Skip intermediate survey vertices along nearly straight
+    // edges. Test every omitted vertex against the finite replacement segment
+    // at the largest overview zoom (9). Hit tests, bounds, labels, geometry
+    // exports and detail zooms keep using the complete source buffer.
+    const steps = new Uint8Array(xy.length / 2);
+    const epsilon2 = (0.04 / 512) ** 2;
+    function overviewStep(i, end) {
+      const x=projected[i], y=projected[i+1];
+      const limit=Math.min(end-2,i+32);
+      let j=i+4;
+      extend: for(;j<=limit;j+=2){
+        const dx=projected[j]-x, dy=projected[j+1]-y, len=dx*dx+dy*dy;
+        if(!len)break;
+        for(let k=i+2;k<j;k+=2){
+          const u=projected[k]-x, v=projected[k+1]-y;
+          const along=u*dx+v*dy, cross=u*dy-v*dx;
+          if(along<0 || along>len || cross*cross>epsilon2*len)break extend;
+        }
+      }
+      return steps[i/2]=(j-i)/2-1;
+    }
+    function prepareOverview(c,map,scale,origin) {
+      const row=c.row,tol=c._clickTolerance();
+      let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+      const final=row.ends[row.ends.length-1],last=final[final.length-1];
+      const mercator=map.options.crs===L.CRS.EPSG3857;
+      for(let i=row.start;i<last;i+=2){
+        if(!projected[i]){
+          if(mercator){
+            // Native Web Mercator in zoom-zero pixels for these NM vertices.
+            // Avoid allocating and immediately discarding a Point per vertex.
+            const sin=Math.sin(xy[i+1]*Math.PI/180);
+            projected[i]=128+xy[i]*(128/180);
+            projected[i+1]=128-(64/Math.PI)*Math.log((1+sin)/(1-sin));
+          }else{
+            ll.lng=xy[i];ll.lat=xy[i+1];
+            const p=map.project(ll,0);
+            projected[i]=p.x;projected[i+1]=p.y;
+          }
+        }
+        const x=projected[i]*scale-origin.x,y=projected[i+1]*scale-origin.y;
+        minX=Math.min(x,minX);minY=Math.min(y,minY);
+        maxX=Math.max(x,maxX);maxY=Math.max(y,maxY);
+      }
+      if(c._parts.length)c._parts=[];
+      c.whole=true;
+      c._rawPxBounds=null;
+      c._pxBounds=new L.Bounds(new L.Point(minX-tol,minY-tol),new L.Point(maxX+tol,maxY+tol));
+    }
+    function trace(c,ctx){
+      const {scale,origin}=overview;
+      let i=c.row.start;
+      for(const polygon of c.row.ends)for(const end of polygon){
+        const firstX=projected[i]*scale-origin.x,firstY=projected[i+1]*scale-origin.y;
+        ctx.moveTo(firstX,firstY);
+        // Retain tiny rings and at least three distinct vertex positions.
+        const next=k=>k+2*(steps[k/2]||overviewStep(k,end));
+        const second=next(i);
+        const tiny=second>=end-4 || next(second)>=end-2;
+        while(i<end-4){
+          i=tiny?i+2:next(i);
+          if(i<end-2)ctx.lineTo(projected[i]*scale-origin.x,projected[i+1]*scale-origin.y);
+        }
+        ctx.lineTo(firstX,firstY);
+        i=end;
+      }
+    }
+    function paintOverview(renderer,visible){
+      const ctx=renderer._ctx;
+      let first=null,n=0;
+      function flush(){
+        if(first)renderer._fillStroke(ctx,first);
+        first=null;n=0;
+      }
+      for(const c of visible){
+        if(renderer._redrawBounds&&!c._pxBounds.intersects(renderer._redrawBounds))continue;
+        const o=c.options;
+        // Only consecutive empty cells share a canvas path. Never batch
+        // a split fill, a reported zero or a production measurement.
+        const empty=o.fillColor==="#e8e2d4"&&!o.nmRight;
+        if(first&&(!empty||n===80||o.fillOpacity!==first.options.fillOpacity))flush();
+        if(!first){ctx.beginPath();first=c;}
+        trace(c,ctx);n++;
+        if(!empty)flush();
+      }
+      flush();
+    }
     const Cell = L.Polygon.extend({
+      options:{weight:0.5,color:"#8a8272",fillOpacity:0.1,lineJoin:"bevel",lineCap:"butt"},
       initialize(feature) {
         this.feature = feature;
         this.row = byFeature.get(feature);
         this._renderer = renderer;
         this._parts = [];
-        L.setOptions(this, {weight:0.5, color:"#8a8272", fillOpacity:0.1});
+        this.options=Object.create(Cell.prototype.options);
         centers[feature.properties.key] = this.row.center;
       },
       getBounds() {
@@ -109,6 +198,22 @@
         if (change && this._rawPxBounds) this._updateBounds();
         return this;
       },
+      _containsPoint(pt) {
+        if(!this._pxBounds?.contains(pt))return false;
+        if(overview&&!this._parts.length){
+          // Materialize only potential hits. Leaflet applies the same
+          // winding and edge tests as on the detailed map.
+          const {scale,origin}=overview;
+          let i=this.row.start;
+          for(const polygon of this.row.ends)for(const end of polygon){
+            const ring=[];
+            for(;i<end-2;i+=2)
+              ring.push(new L.Point(projected[i]*scale-origin.x,projected[i+1]*scale-origin.y));
+            this._parts.push(ring);i=end;
+          }
+        }
+        return L.Polygon.prototype._containsPoint.call(this,pt);
+      },
       projectCell(map, scale, origin, bounds, inner) {
         const row = this.row;
         let i = row.start, minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
@@ -116,7 +221,7 @@
         // For rings entirely inside the renderer, the first pass of Leaflet's
         // simplifier rejects consecutive near-duplicates. Avoid allocating
         // those Points at state scale. Leave edge clipping to Leaflet.
-        const tol=this._clickTolerance(), smooth=this.options.smoothFactor;
+        const tol=this._clickTolerance(), smooth=this.options.smoothFactor=0.5;
         const box=row.box;
         const reduce=smooth && tol<7 && box[0]>inner.innerWest && box[2]<inner.innerEast &&
           box[1]>inner.innerSouth && box[3]<inner.innerNorth;
@@ -130,7 +235,7 @@
               const point = map.project(ll,0);
               projected[i]=point.x; projected[i+1]=point.y;
             }
-            const x=Math.round(projected[i]*scale)-origin.x, y=Math.round(projected[i+1]*scale)-origin.y;
+            const x=projected[i]*scale-origin.x, y=projected[i+1]*scale-origin.y;
             minX=Math.min(minX,x); minY=Math.min(minY,y);
             maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
             if(reduce && ring.length && i<end-4 && (x-prevX)**2+(y-prevY)**2<=smooth*smooth)continue;
@@ -157,6 +262,7 @@
       initialize(options) { L.setOptions(this,options); },
       eachLayer(fn, ctx) { for (const c of cells) fn.call(ctx,c); return this; },
       getLayers() { return cells.slice(); },
+      page(start, size) { return {count:cells.length, rows:cells.slice(start,start+size)}; },
       hasLayer(c) { return c instanceof Cell; },
       getBounds() {
         const bounds = L.latLngBounds([]);
@@ -176,6 +282,7 @@
         const innerSE=map.layerPointToLatLng(b.max.subtract([8,8]));
         const inner={innerWest:innerNW.lng,innerNorth:innerNW.lat,innerEast:innerSE.lng,innerSouth:innerSE.lat};
         this._pxBounds=b;
+        overview=zoom<10?{scale,origin}:null;
         this.origin=origin.clone();
         this.zoom=zoom;
         this.visible=[];
@@ -188,6 +295,11 @@
             }
             continue;
           }
+          if(overview){
+            if(!pan||!c._pxBounds)prepareOverview(c,map,scale,origin);
+            this.visible.push(c);
+            continue;
+          }
           if (!(pan && c._pxBounds && c.whole && b.contains(c._pxBounds)))
             c.projectCell(map,scale,origin,b,inner);
           if (c._parts.length) this.visible.push(c);
@@ -196,6 +308,7 @@
       _updatePath() {
         const r=this._renderer;
         if (!r._drawing) return;
+        if (overview) return paintOverview(r,this.visible);
         for (const c of this.visible) {
           if (!r._redrawBounds || c._pxBounds.intersects(r._redrawBounds))
             r._updatePoly(c,true);

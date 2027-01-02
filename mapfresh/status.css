@@ -33,4 +33,6 @@
 #mf-panel .mf-UPDATED{background:#deedff;color:#184e9c}
 #mf-panel .mf-STALE{background:#fee1da;color:#992f1c}
 #mf-panel .mf-UNVERIFIABLE{background:#fff0ce;color:#834504}
+#mf-panel .mf-INDEXED{background:#e7f0fa;color:#184e6e}
+#mf-panel .mf-FLAGGED{background:#fff0ce;color:#834504}
 @media(max-width:600px){#mf-panel header,#mf-tools{gap:6px;padding:8px 12px}#mf-panel input{width:100%}#mf-panel h2{font-size:18px}#mf-panel #mf-alert{font-size:12px;padding:6px 12px}}

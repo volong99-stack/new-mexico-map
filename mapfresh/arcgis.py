@@ -188,7 +188,115 @@ def _scan(query, filters, oid, ids, options, required, size, output=None):
     return digest.hexdigest()
 
 
-def collect(source, stage):
+def _load_ids(path):
+    ids = json.loads(Path(path).read_bytes())
+    if not isinstance(ids, list) or any(type(i) is not int for i in ids):
+        raise ArcInvalid("Stored object-ID list is unusable")
+    return ids
+
+
+def _exact_rows(query, oid, ids, options, required):
+    ordered = {}
+    for start in range(0, len(ids), 300):
+        part = ids[start:start + 300]
+        reply = _get(query, objectIds=",".join(str(i) for i in part), **options)
+        rows = reply.get("features")
+        if not isinstance(rows, list) or reply.get("exceededTransferLimit"):
+            raise ArcInvalid("truncated ArcGIS incremental read")
+        for row in rows:
+            if options.get("f") == "geojson":
+                if not isinstance(row, dict) or row.get("type") != "Feature":
+                    raise ArcInvalid("Malformed GeoJSON feature")
+                row = dict(attributes=row.get("properties"), geometry=row.get("geometry"))
+            attrs = row.get("attributes") if isinstance(row, dict) else None
+            if not isinstance(attrs, dict) or type(attrs.get(oid)) is not int:
+                raise ArcInvalid("missing ArcGIS object ID in incremental feature")
+            if not required.issubset(attrs):
+                raise ArcInvalid("incremental feature is missing registered fields")
+            if attrs[oid] in ordered:
+                raise ArcInvalid(f"duplicate {oid} {attrs[oid]} in incremental read")
+            ordered[attrs[oid]] = row
+    if sorted(ordered) != list(ids):
+        raise ArcInvalid("ArcGIS incremental ID mismatch")
+    body = b"".join(_encode(ordered[i]) for i in ids)
+    return hashlib.sha256(body).hexdigest(), body
+
+
+def _incremental(source, root, query, filters, oid, ids, options, required, size, fields, pin, prior_ids):
+    """Census, and only the changed partition. Never a second copy of the whole layer."""
+    checked = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    encoded = _encode(ids)
+    ids_hash = hashlib.sha256(encoded).hexdigest()
+    folder = Path(tempfile.mkdtemp(prefix=source["id"] + "-inc-", dir=root))
+    id_file = folder / "ids.json"
+    with id_file.open("xb") as out:
+        out.write(encoded)
+        out.flush()
+        os.fsync(out.fileno())
+    limit = ("No editingInfo cursor is published for this layer. The incremental transfer is the "
+             "object-ID census only. Attributes of existing IDs were not read and this pass is not "
+             "marked fresh. A full reconciliation reads every attribute. Reassigned object IDs alone "
+             "are not a data change.")
+    pin = pin or {}
+    names = {f.get("name") for f in fields}
+    wanted = []
+    cursor_note = ""
+    if source.get("id") == "facilities" and "last_edited_on" in names and isinstance(filters, dict):
+        cursor = str(pin.get("retrieved") or source.get("retrieved") or "")[:10]
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", cursor):
+            where = f"({filters.get('where') or '1=1'}) AND last_edited_on >= timestamp '{cursor}'"
+            reply = _get(query, where=where, returnIdsOnly="true")
+            edited = reply.get("objectIds") or []
+            if reply.get("exceededTransferLimit") or any(type(i) is not int for i in edited):
+                raise ArcInvalid("facility edit cursor was truncated")
+            edited = sorted(set(edited))
+            cursor_note = f" last_edited_on on or after {cursor} selected {len(edited)} object IDs."
+            cursor_note += " The date includes the cursor day."
+            wanted.extend(edited)
+    prior = _load_ids(prior_ids) if prior_ids else []
+    if prior:
+        wanted.extend(sorted(set(ids) - set(prior)))
+        limit = ("Incremental transfer uses the stored object-ID census"
+                 + (" and the facility last_edited_on cursor." if cursor_note else ".")
+                 + cursor_note + " Attributes of object IDs already in that census were not re-read"
+                 " unless the cursor selected them. A full reconciliation reads every attribute.")
+    elif cursor_note:
+        limit = "Incremental transfer uses the facility last_edited_on cursor." + cursor_note + " Other attributes were not re-read."
+    wanted = sorted(set(wanted) & set(ids))
+    base = dict(idsSha256=ids_hash, idPath=str(id_file), oidField=oid, count=len(ids),
+                fullReads=0, incremental=True, scope="incremental", checked=checked, pageSize=size,
+                coverage=limit)
+    installed = pin.get("idsSha256") or source.get("idsSha256")
+    if not prior and installed and ids_hash != installed:
+        base["censusChanged"] = True
+        base["coverage"] = ("The object-ID census differs from the installed pin and no stored prior "
+                            "ID list is available. The full layer was not downloaded. A full "
+                            "reconciliation is required. This pass is not marked fresh.")
+        return base
+    if len(wanted) > max(500, len(ids) // 20):
+        base["coverage"] = (f"The incremental partition has {len(wanted):,} object IDs, which is too "
+                            "large to treat as a delta. The full layer was not downloaded. A full "
+                            "reconciliation is required. This pass is not marked fresh.")
+        return base
+    if not wanted:
+        return base
+    first, body = _exact_rows(query, oid, wanted, options, required)
+    second, again = _exact_rows(query, oid, wanted, options, required)
+    if first != second or body != again:
+        raise ArcInvalid("ArcGIS incremental rows changed between reads")
+    rows_file = folder / "features.jsonl"
+    with rows_file.open("xb") as out:
+        out.write(body)
+        out.flush()
+        os.fsync(out.fileno())
+    if hashlib.sha256(rows_file.read_bytes()).hexdigest() != first:
+        raise ArcInvalid("staged incremental rows failed readback")
+    base.update(path=str(rows_file), sha256=first, delta=True, deltaCount=len(wanted), fullReads=2,
+                coverage=limit + f" Transferred {len(wanted):,} changed or new object IDs twice.")
+    return base
+
+
+def collect(source, stage, scope="full", pin=None, prior_ids=None):
     """Return a verified observation, never a decision about installed data."""
     root = physical_stage(stage)
     name = source["id"]
@@ -230,6 +338,23 @@ def collect(source, stage):
     if source.get("maxAllowableOffset") is not None:
         options["maxAllowableOffset"] = source["maxAllowableOffset"]
     ids = _census(query, filters, oid)
+    if scope == "incremental":
+        obs = _incremental(source, root, query, filters, oid, ids, options, required, size, fields, pin, prior_ids)
+        clock = (metadata.get("editingInfo") or {}).get("dataLastEditDate")
+        if clock and not obs.get("delta") and not obs.get("censusChanged"):
+            obs["dataLastEditDate"] = clock
+            obs["coverage"] = ("The layer publishes a layer-wide edit time, without a pinned "
+                               "row edit cursor. Only the count and object IDs were checked.")
+        if name == "grid_counties":
+            # Resolve the 33 transient IDs to the keys actually present on the map.
+            reply = _get(query, **filters, outFields=oid + ",GEOID", returnGeometry="false")
+            keys = [f["attributes"] for f in reply["features"]]
+            if (reply.get("exceededTransferLimit") or sorted(k[oid] for k in keys) != ids
+                    or len({k["GEOID"] for k in keys}) != len(ids)):
+                raise ArcInvalid("Incomplete or ambiguous county key listing")
+            obs["countyKeys"] = sorted(k["GEOID"] for k in keys)
+            obs["coverage"] = "County GEOIDs were compared. Boundaries were not re-read."
+        return obs
     folder = Path(tempfile.mkdtemp(prefix=name + "-", dir=root))
     id_file, rows_file = folder / "ids.json", folder / "features.jsonl"
     encoded = _encode(ids)
@@ -255,6 +380,6 @@ def collect(source, stage):
         raise ArcInvalid("staged ArcGIS IDs failed readback")
     return dict(idsSha256=hashlib.sha256(encoded).hexdigest(), sha256=content,
                 path=str(rows_file), idPath=str(id_file), oidField=oid,
-                count=len(ids), fullReads=2, pageSize=size,
+                count=len(ids), fullReads=2, pageSize=size, scope="full",
                 maxAllowableOffset=options.get("maxAllowableOffset"),
                 checked=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))

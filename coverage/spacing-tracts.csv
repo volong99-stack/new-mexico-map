@@ -1,0 +1,258 @@
+spacing_unit,ocd_acreage_xml_row,ocd_township,ocd_range,ocd_section,ocd_tract,underlying_letter,plss_lot_or_quarter_quarter,plssid,map_section_key,section_county_label,tract_county_by_intersection,tract_in_county_pct,tract_in_map_section_pct,blm_intersected_object_ids,blm_evidence,drawing,ocd_xml_date
+46491,117938,20H,23E,35,M,M,SWSW,NM230202S0230E0,T20.2S R23E S35,Eddy,Eddy,100,99.983997,17404108,Archived regional survey matched map geometry,Drawn,2026-12-18
+46491,117939,20H,23E,35,N,N,SESW,NM230202S0230E0,T20.2S R23E S35,Eddy,Eddy,100,100.0,17405015,Archived regional survey matched map geometry,Drawn,2026-12-18
+46491,117940,20H,23E,35,O,O,SWSE,NM230202S0230E0,T20.2S R23E S35,Eddy,Eddy,100,99.979945,17404539,Archived regional survey matched map geometry,Drawn,2026-12-18
+46491,117941,20H,23E,35,P,P,SESE,NM230202S0230E0,T20.2S R23E S35,Eddy,Eddy,100,99.990334,17404517,Archived regional survey matched map geometry,Drawn,2026-12-18
+46491,117942,20H,23E,35,1,I,LOT 1,NM230202S0230E0,T20.2S R23E S35,Eddy,Eddy,100,99.957025,17479393,Archived regional survey matched map geometry,Drawn,2026-12-18
+46491,117943,20H,23E,35,2,J,LOT 2,NM230202S0230E0,T20.2S R23E S35,Eddy,Eddy,100,99.990683,18677692,Archived regional survey matched map geometry,Drawn,2026-12-18
+46491,117944,20H,23E,35,3,K,LOT 3,NM230202S0230E0,T20.2S R23E S35,Eddy,Eddy,100,99.950798,17479477,Archived regional survey matched map geometry,Drawn,2026-12-18
+46491,117945,20H,23E,35,4,L,LOT 4,NM230202S0230E0,T20.2S R23E S35,Eddy,Eddy,100,99.975731,18677691,Archived regional survey matched map geometry,Drawn,2026-12-18
+50463,127658,20H,21E,36,M,M,SWSW,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.912563,17402790,Archived regional survey matched map geometry,Drawn,2026-12-18
+50463,127659,20H,21E,36,N,N,SESW,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.975894,17402959,Archived regional survey matched map geometry,Drawn,2026-12-18
+50463,127660,20H,21E,36,O,O,SWSE,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.963909,17402636,Archived regional survey matched map geometry,Drawn,2026-12-18
+50463,127661,20H,21E,36,P,P,SESE,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,100.0,17404984,Archived regional survey matched map geometry,Drawn,2026-12-18
+50463,127662,20H,21E,36,1,I,LOT 1,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.960282,17479435,Archived regional survey matched map geometry,Drawn,2026-12-18
+50463,127663,20H,21E,36,2,J,LOT 2,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,100.0,17479122,Archived regional survey matched map geometry,Drawn,2026-12-18
+50463,127664,20H,21E,36,3,K,LOT 3,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,100.0,17479159,Archived regional survey matched map geometry,Drawn,2026-12-18
+50463,127665,20H,21E,36,4,L,LOT 4,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.896365,17479251,Archived regional survey matched map geometry,Drawn,2026-12-18
+51337,130334,20H,22E,31,N,N,SESW,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.994805,17404082,Archived regional survey matched map geometry,Drawn,2026-12-18
+51337,130335,20H,22E,31,O,O,SWSE,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.983334,17403943,Archived regional survey matched map geometry,Drawn,2026-12-18
+51337,130336,20H,22E,31,P,P,SESE,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.96402,17405013,Archived regional survey matched map geometry,Drawn,2026-12-18
+51337,130337,20H,22E,31,1,I,LOT 1,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.912227,17479418,Archived regional survey matched map geometry,Drawn,2026-12-18
+51337,130338,20H,22E,31,2,J,LOT 2,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.962017,17479497,Archived regional survey matched map geometry,Drawn,2026-12-18
+51337,130339,20H,22E,31,3,K,LOT 3,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.79596,17479371,Archived regional survey matched map geometry,Drawn,2026-12-18
+51337,130340,20H,22E,31,4,L,LOT 4,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.644976,17479318,Archived regional survey matched map geometry,Drawn,2026-12-18
+51337,130341,20H,22E,31,5,M,LOT 5,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.84597,17479426,Archived regional survey matched map geometry,Drawn,2026-12-18
+51735,131287,20H,22E,31,N,N,SESW,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.994805,17404082,Archived regional survey matched map geometry,Drawn,2026-12-18
+51735,131288,20H,22E,31,O,O,SWSE,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.983334,17403943,Archived regional survey matched map geometry,Drawn,2026-12-18
+51735,131289,20H,22E,31,P,P,SESE,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.96402,17405013,Archived regional survey matched map geometry,Drawn,2026-12-18
+51735,131290,20H,22E,31,1,I,LOT 1,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.912227,17479418,Archived regional survey matched map geometry,Drawn,2026-12-18
+51735,131291,20H,22E,31,2,J,LOT 2,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.962017,17479497,Archived regional survey matched map geometry,Drawn,2026-12-18
+51735,131292,20H,22E,31,3,K,LOT 3,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.79596,17479371,Archived regional survey matched map geometry,Drawn,2026-12-18
+51735,131293,20H,22E,31,4,L,LOT 4,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.644976,17479318,Archived regional survey matched map geometry,Drawn,2026-12-18
+51735,131294,20H,22E,31,5,M,LOT 5,NM230202S0220E0,T20.2S R22E S31,Eddy,Eddy,100,99.84597,17479426,Archived regional survey matched map geometry,Drawn,2026-12-18
+53187,135037,20H,21E,36,M,M,SWSW,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.912563,17402790,Archived regional survey matched map geometry,Drawn,2026-12-18
+53187,135038,20H,21E,36,N,N,SESW,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.975894,17402959,Archived regional survey matched map geometry,Drawn,2026-12-18
+53187,135039,20H,21E,36,O,O,SWSE,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.963909,17402636,Archived regional survey matched map geometry,Drawn,2026-12-18
+53187,135040,20H,21E,36,P,P,SESE,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,100.0,17404984,Archived regional survey matched map geometry,Drawn,2026-12-18
+53187,135041,20H,21E,36,1,I,LOT 1,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.960282,17479435,Archived regional survey matched map geometry,Drawn,2026-12-18
+53187,135042,20H,21E,36,2,J,LOT 2,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,100.0,17479122,Archived regional survey matched map geometry,Drawn,2026-12-18
+53187,135043,20H,21E,36,3,K,LOT 3,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,100.0,17479159,Archived regional survey matched map geometry,Drawn,2026-12-18
+53187,135044,20H,21E,36,4,L,LOT 4,NM230202S0210E0,T20.2S R21E S36,Eddy,Eddy,100,99.896365,17479251,Archived regional survey matched map geometry,Drawn,2026-12-18
+94915,208396,26N,29E,22,D,D,NWNW,NM230260N0290E0,T26N R29E S22,Union,Union,100,99.973077,18215364,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+94915,208397,26N,29E,22,E,E,SWNW,NM230260N0290E0,T26N R29E S22,Union,Union,100,100.0,18215327,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+94915,208398,26N,29E,22,L,L,NWSW,NM230260N0290E0,T26N R29E S22,Union,Union,100,99.996693,18215531,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+94915,208399,26N,29E,22,M,M,SWSW,NM230260N0290E0,T26N R29E S22,Union,Union,100,99.959271,18215504,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+97310,219745,17N,31E,8,L,L,NWSW,NM230170N0310E0,T17N R31E S8,Harding,Harding,100,99.999531,18170609,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+97310,219746,17N,31E,8,K,K,NESW,NM230170N0310E0,T17N R31E S8,Harding,Harding,100,100.0,18170856,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+97310,219747,17N,31E,8,J,J,NWSE,NM230170N0310E0,T17N R31E S8,Harding,Harding,100,100.0,18170998,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+97310,219748,17N,31E,8,I,I,NESE,NM230170N0310E0,T17N R31E S8,Harding,Harding,100,99.97993,18171151,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+100952,217123,17S,17E,11,C,C,NENW,NM230170S0170E0,T17S R17E S11,Chaves,Chaves,100,99.909072,17511422,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+100952,217124,17S,17E,11,B,B,NWNE,NM230170S0170E0,T17S R17E S11,Chaves,Chaves,100,99.975864,17511218,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+100952,217125,17S,17E,11,A,A,NENE,NM230170S0170E0,T17S R17E S11,Chaves,Chaves,100,99.974296,17511186,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+100952,217126,17S,29E,10,D,D,NWNW,NM230170S0290E0,T17S R29E S10,Eddy,Eddy,100,99.952986,18297685,Archived regional survey matched map geometry,Drawn,2026-12-18
+100952,217127,17S,29E,10,C,C,NENW,NM230170S0290E0,T17S R29E S10,Eddy,Eddy,100,99.930364,18297722,Archived regional survey matched map geometry,Drawn,2026-12-18
+100952,217128,17S,29E,10,B,B,NWNE,NM230170S0290E0,T17S R29E S10,Eddy,Eddy,100,99.998869,18297784,Archived regional survey matched map geometry,Drawn,2026-12-18
+100952,217129,17S,29E,10,A,A,NENE,NM230170S0290E0,T17S R29E S10,Eddy,Eddy,100,99.967827,18297809,Archived regional survey matched map geometry,Drawn,2026-12-18
+101661,13590,20N,34E,28,L,L,NWSW,NM230200N0340E0,T20N R34E S28,Union,Union,100,99.979945,18196056,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+101661,13591,20N,34E,28,M,M,SWSW,NM230200N0340E0,T20N R34E S28,Union,Union,100,99.951088,18196235,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+101661,13592,20S,34E,33,D,D,NWNW,NM230200S0340E0,T20S R34E S33,Lea,Lea,100,99.881751,17461235,Archived regional survey matched map geometry,Drawn,2026-12-18
+101661,13593,20S,34E,33,E,E,SWNW,NM230200S0340E0,T20S R34E S33,Lea,Lea,100,99.9696,17461281,Archived regional survey matched map geometry,Drawn,2026-12-18
+101661,13594,20S,34E,33,L,L,NWSW,NM230200S0340E0,T20S R34E S33,Lea,Lea,100,99.894392,17461647,Archived regional survey matched map geometry,Drawn,2026-12-18
+101661,13595,20S,34E,33,M,M,SWSW,NM230200S0340E0,T20S R34E S33,Lea,Lea,100,99.912328,17461494,Archived regional survey matched map geometry,Drawn,2026-12-18
+102298,238905,24N,34E,24,C,C,NENW,NM230240N0340E0,T24N R34E S24,Union,Union,100,99.954813,18225129,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+102298,238906,24N,34E,24,F,F,SENW,NM230240N0340E0,T24N R34E S24,Union,Union,100,100.0,18224858,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+102298,238907,24N,34E,24,K,K,NESW,NM230240N0340E0,T24N R34E S24,Union,Union,100,100.0,18224853,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+102298,238908,24N,34E,24,N,N,SESW,NM230240N0340E0,T24N R34E S24,Union,Union,100,100.0,18224782,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+102298,238909,24S,34E,25,C,C,NENW,NM230240S0340E0,T24S R34E S25,Lea,Lea,100,100.0,17451049,Archived regional survey matched map geometry,Drawn,2026-12-18
+102298,238910,24S,34E,25,F,F,SENW,NM230240S0340E0,T24S R34E S25,Lea,Lea,100,100.0,17452443,Archived regional survey matched map geometry,Drawn,2026-12-18
+102298,238911,24S,34E,25,K,K,NESW,NM230240S0340E0,T24S R34E S25,Lea,Lea,100,100.0,17451941,Archived regional survey matched map geometry,Drawn,2026-12-18
+102298,238912,24S,34E,25,N,N,SESW,NM230240S0340E0,T24S R34E S25,Lea,Lea,100,99.973403,17452357,Archived regional survey matched map geometry,Drawn,2026-12-18
+104022,163840,23N,31E,3,3,C,LOT 3,NM230230N0310E0,T23N R31E S3,Union,Union,100,99.993895,18282085,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104022,223801,23N,31E,3,F,F,SENW,NM230230N0310E0,T23N R31E S3,Union,Union,100,100.0,18220471,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104022,223802,23N,31E,3,K,K,NESW,NM230230N0310E0,T23N R31E S3,Union,Union,100,100.0,18220513,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104022,223803,23N,31E,3,N,N,SESW,NM230230N0310E0,T23N R31E S3,Union,Union,100,99.903789,18220401,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104022,223804,23S,31E,10,C,C,NENW,NM230230S0310E0,T23S R31E S10,Eddy,Eddy,100,100.0,17446554,Archived regional survey matched map geometry,Drawn,2026-12-18
+104022,223805,23S,31E,10,F,F,SENW,NM230230S0310E0,T23S R31E S10,Eddy,Eddy,100,100.0,17446987,Archived regional survey matched map geometry,Drawn,2026-12-18
+104022,223806,23S,31E,10,K,K,NESW,NM230230S0310E0,T23S R31E S10,Eddy,Eddy,100,100.0,17446869,Archived regional survey matched map geometry,Drawn,2026-12-18
+104022,223807,23S,31E,10,N,N,SESW,NM230230S0310E0,T23S R31E S10,Eddy,Eddy,100,99.966632,17447075,Archived regional survey matched map geometry,Drawn,2026-12-18
+104045,224743,29N,31E,13,D,D,NWNW,NM230290N0310E0,T29N R31E S13,Union,Union,100,99.922354,18252447,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104045,224744,29N,31E,13,C,C,NENW,NM230290N0310E0,T29N R31E S13,Union,Union,100,99.965475,18252295,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104045,224745,29N,31E,13,E,E,SWNW,NM230290N0310E0,T29N R31E S13,Union,Union,100,99.992616,18252243,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104045,224746,29N,31E,13,F,F,SENW,NM230290N0310E0,T29N R31E S13,Union,Union,100,100.0,18252190,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104045,224747,29N,31E,13,L,L,NWSW,NM230290N0310E0,T29N R31E S13,Union,Union,100,99.988456,18252326,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104045,224748,29N,31E,13,K,K,NESW,NM230290N0310E0,T29N R31E S13,Union,Union,100,100.0,18252310,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104045,224749,29N,31E,13,M,M,SWSW,NM230290N0310E0,T29N R31E S13,Union,Union,100,99.896777,18252311,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104045,224750,29N,31E,13,N,N,SESW,NM230290N0310E0,T29N R31E S13,Union,Union,100,99.916899,18252189,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104045,224751,24S,29E,12,D,D,NWNW,NM230240S0290E0,T24S R29E S12,Eddy,Eddy,100,99.968967,17426746,Archived regional survey matched map geometry,Drawn,2026-12-18
+104045,224752,24S,29E,12,C,C,NENW,NM230240S0290E0,T24S R29E S12,Eddy,Eddy,100,100.0,17426222,Archived regional survey matched map geometry,Drawn,2026-12-18
+104045,224753,24S,29E,12,E,E,SWNW,NM230240S0290E0,T24S R29E S12,Eddy,Eddy,100,99.991059,17426404,Archived regional survey matched map geometry,Drawn,2026-12-18
+104045,224754,24S,29E,12,F,F,SENW,NM230240S0290E0,T24S R29E S12,Eddy,Eddy,100,100.0,17426671,Archived regional survey matched map geometry,Drawn,2026-12-18
+104045,224755,24S,29E,12,L,L,NWSW,NM230240S0290E0,T24S R29E S12,Eddy,Eddy,100,100.0,17426063,Archived regional survey matched map geometry,Drawn,2026-12-18
+104045,224756,24S,29E,12,K,K,NESW,NM230240S0290E0,T24S R29E S12,Eddy,Eddy,100,100.0,17425813,Archived regional survey matched map geometry,Drawn,2026-12-18
+104045,224757,24S,29E,12,M,M,SWSW,NM230240S0290E0,T24S R29E S12,Eddy,Eddy,100,100.0,17426040,Archived regional survey matched map geometry,Drawn,2026-12-18
+104045,224758,24S,29E,12,N,N,SESW,NM230240S0290E0,T24S R29E S12,Eddy,Eddy,100,99.987449,17425908,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236528,20S,08E,10,D,D,NWNW,NM230200S0080E0,T20S R8E S10,Otero,Otero,100,99.93401,17153762,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104631,236529,20S,08E,10,C,C,NENW,NM230200S0080E0,T20S R8E S10,Otero,Otero,100,99.994661,17153695,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104631,236530,20S,08E,10,B,B,NWNE,NM230200S0080E0,T20S R8E S10,Otero,Otero,100,99.992778,17153379,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104631,236531,20S,08E,10,A,A,NENE,NM230200S0080E0,T20S R8E S10,Otero,Otero,100,99.896539,17153103,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104631,236532,20S,08E,10,E,E,SWNW,NM230200S0080E0,T20S R8E S10,Otero,Otero,100,99.949901,17153617,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104631,236533,20S,08E,10,F,F,SENW,NM230200S0080E0,T20S R8E S10,Otero,Otero,100,100.0,17153230,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104631,236534,20S,08E,10,G,G,SWNE,NM230200S0080E0,T20S R8E S10,Otero,Otero,100,100.0,17153865,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104631,236535,20S,08E,10,H,H,SENE,NM230200S0080E0,T20S R8E S10,Otero,Otero,100,99.960256,17153616,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104631,236536,20S,28E,11,D,D,NWNW,NM230200S0280E0,T20S R28E S11,Eddy,Eddy,100,99.985883,17437968,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236537,20S,28E,11,C,C,NENW,NM230200S0280E0,T20S R28E S11,Eddy,Eddy,100,99.976019,17437930,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236538,20S,28E,11,B,B,NWNE,NM230200S0280E0,T20S R28E S11,Eddy,Eddy,100,99.947571,17437859,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236539,20S,28E,11,A,A,NENE,NM230200S0280E0,T20S R28E S11,Eddy,Eddy,100,99.933564,17437867,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236540,20S,28E,11,E,E,SWNW,NM230200S0280E0,T20S R28E S11,Eddy,Eddy,100,99.98592,17438354,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236541,20S,28E,11,F,F,SENW,NM230200S0280E0,T20S R28E S11,Eddy,Eddy,100,100.0,17438407,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236542,20S,28E,11,G,G,SWNE,NM230200S0280E0,T20S R28E S11,Eddy,Eddy,100,100.0,17437494,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236543,20S,28E,11,H,H,SENE,NM230200S0280E0,T20S R28E S11,Eddy,Eddy,100,99.979259,17437476,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236544,20S,28E,12,D,D,NWNW,NM230200S0280E0,T20S R28E S12,Eddy,Eddy,100,99.999874,17438457,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236545,20S,28E,12,C,C,NENW,NM230200S0280E0,T20S R28E S12,Eddy,Eddy,100,99.952739,17438230,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236546,20S,28E,12,E,E,SWNW,NM230200S0280E0,T20S R28E S12,Eddy,Eddy,100,99.974399,17437575,Archived regional survey matched map geometry,Drawn,2026-12-18
+104631,236547,20S,28E,12,F,F,SENW,NM230200S0280E0,T20S R28E S12,Eddy,Eddy,100,100.0,17438465,Archived regional survey matched map geometry,Drawn,2026-12-18
+104758,230395,25N,30E,35,J,J,NWSE,NM230250N0300E0,T25N R30E S35,Union,Union,100,100.0,18226653,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104758,230396,25N,30E,35,I,I,NESE,NM230250N0300E0,T25N R30E S35,Union,Union,100,100.0,18226752,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104758,230397,25N,30E,35,O,O,SWSE,NM230250N0300E0,T25N R30E S35,Union,Union,100,99.978189,18226640,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104758,230398,25N,30E,35,P,P,SESE,NM230250N0300E0,T25N R30E S35,Union,Union,100,99.99823,18226745,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104758,230399,25S,30E,26,B,B,NWNE,NM230250S0300E0,T25S R30E S26,Eddy,Eddy,100,99.951218,17426073,Archived regional survey matched map geometry,Drawn,2026-12-18
+104758,230400,25S,30E,26,A,A,NENE,NM230250S0300E0,T25S R30E S26,Eddy,Eddy,100,99.974456,17425484,Archived regional survey matched map geometry,Drawn,2026-12-18
+104758,230401,25S,30E,26,G,G,SWNE,NM230250S0300E0,T25S R30E S26,Eddy,Eddy,100,100.0,17426492,Archived regional survey matched map geometry,Drawn,2026-12-18
+104758,230402,25S,30E,26,H,H,SENE,NM230250S0300E0,T25S R30E S26,Eddy,Eddy,100,99.999948,17425957,Archived regional survey matched map geometry,Drawn,2026-12-18
+104758,230403,25S,30E,26,J,J,NWSE,NM230250S0300E0,T25S R30E S26,Eddy,Eddy,100,100.0,17425385,Archived regional survey matched map geometry,Drawn,2026-12-18
+104758,230404,25S,30E,26,I,I,NESE,NM230250S0300E0,T25S R30E S26,Eddy,Eddy,100,100.0,17426357,Archived regional survey matched map geometry,Drawn,2026-12-18
+104758,230405,25S,30E,26,O,O,SWSE,NM230250S0300E0,T25S R30E S26,Eddy,Eddy,100,99.972305,17425990,Archived regional survey matched map geometry,Drawn,2026-12-18
+104758,230406,25S,30E,26,P,P,SESE,NM230250S0300E0,T25S R30E S26,Eddy,Eddy,100,99.945274,17426954,Archived regional survey matched map geometry,Drawn,2026-12-18
+104820,230434,25N,31E,24,B,B,NWNE,NM230250N0310E0,T25N R31E S24,Union,Union,100,99.98661,18228023,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104820,230435,25N,31E,24,A,A,NENE,NM230250N0310E0,T25N R31E S24,Union,Union,100,99.981181,18228048,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104820,230436,25N,31E,24,G,G,SWNE,NM230250N0310E0,T25N R31E S24,Union,Union,100,100.0,18228066,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104820,230437,25N,31E,24,H,H,SENE,NM230250N0310E0,T25N R31E S24,Union,Union,100,100.0,18228082,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104820,230438,25N,31E,24,J,J,NWSE,NM230250N0310E0,T25N R31E S24,Union,Union,100,100.0,18228057,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104820,230439,25N,31E,24,I,I,NESE,NM230250N0310E0,T25N R31E S24,Union,Union,100,99.98559,18228036,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104820,230440,25N,31E,24,O,O,SWSE,NM230250N0310E0,T25N R31E S24,Union,Union,100,99.940977,18228106,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104820,230441,25N,31E,24,P,P,SESE,NM230250N0310E0,T25N R31E S24,Union,Union,100,99.873448,18228055,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104820,230442,25S,31E,25,B,B,NWNE,NM230250S0310E0,T25S R31E S25,Eddy,Eddy,100,99.983872,17443211,Archived regional survey matched map geometry,Drawn,2026-12-18
+104820,230443,25S,31E,25,A,A,NENE,NM230250S0310E0,T25S R31E S25,Eddy,Eddy,100,99.873613,17443276,Archived regional survey matched map geometry,Drawn,2026-12-18
+104820,230444,25S,31E,25,G,G,SWNE,NM230250S0310E0,T25S R31E S25,Eddy,Eddy,100,100.0,17444161,Archived regional survey matched map geometry,Drawn,2026-12-18
+104820,230445,25S,31E,25,H,H,SENE,NM230250S0310E0,T25S R31E S25,Eddy,Eddy,100,99.981176,17444039,Archived regional survey matched map geometry,Drawn,2026-12-18
+104848,3935,23N,29E,33,B,B,NWNE,NM230230N0290E0,T23N R29E S33,Union,Union,100,99.943742,18207135,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104848,3936,23N,29E,33,A,A,NENE,NM230230N0290E0,T23N R29E S33,Union,Union,100,99.915261,18207185,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104848,3937,23N,29E,33,G,G,SWNE,NM230230N0290E0,T23N R29E S33,Union,Union,100,100.0,18207221,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104848,3938,23N,29E,33,H,H,SENE,NM230230N0290E0,T23N R29E S33,Union,Union,100,99.978353,18207073,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104848,3939,23N,29E,33,J,J,NWSE,NM230230N0290E0,T23N R29E S33,Union,Union,100,100.0,18207171,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104848,3940,23N,29E,33,I,I,NESE,NM230230N0290E0,T23N R29E S33,Union,Union,100,100.0,18206984,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104848,3941,23N,29E,33,O,O,SWSE,NM230230N0290E0,T23N R29E S33,Union,Union,100,99.890156,18207143,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+104848,3942,23N,29E,33,P,P,SESE,NM230230N0290E0,T23N R29E S33,Union,Union,100,99.950369,18207137,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+106334,230994,23N,29E,15,A,A,NENE,NM230230N0290E0,T23N R29E S15,Union,Union,100,99.981255,18217008,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+106334,230995,23N,29E,15,H,H,SENE,NM230230N0290E0,T23N R29E S15,Union,Union,100,100.0,18217201,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+106334,230996,23N,29E,15,I,I,NESE,NM230230N0290E0,T23N R29E S15,Union,Union,100,99.984224,18217211,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+106334,230997,23N,29E,15,P,P,SESE,NM230230N0290E0,T23N R29E S15,Union,Union,100,99.939086,18217085,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+106334,230998,23S,29E,10,A,A,NENE,NM230230S0290E0,T23S R29E S10,Eddy,Eddy,100,99.971745,17429675,Archived regional survey matched map geometry,Drawn,2026-12-18
+106334,230999,23S,29E,10,H,H,SENE,NM230230S0290E0,T23S R29E S10,Eddy,Eddy,100,99.983325,17429022,Archived regional survey matched map geometry,Drawn,2026-12-18
+106334,231000,23S,29E,10,I,I,NESE,NM230230S0290E0,T23S R29E S10,Eddy,Eddy,100,99.956437,17430540,Archived regional survey matched map geometry,Drawn,2026-12-18
+106334,231001,23S,29E,10,P,P,SESE,NM230230S0290E0,T23S R29E S10,Eddy,Eddy,100,99.865791,17430172,Archived regional survey matched map geometry,Drawn,2026-12-18
+106410,239409,23N,29E,15,L,L,NWSW,NM230230N0290E0,T23N R29E S15,Union,Union,100,100.0,18217015,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+106410,239410,23N,29E,15,M,M,SWSW,NM230230N0290E0,T23N R29E S15,Union,Union,100,99.967657,18217097,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+106410,239411,23S,29E,10,D,D,NWNW,NM230230S0290E0,T23S R29E S10,Eddy,Eddy,100,99.988583,17430221,Archived regional survey matched map geometry,Drawn,2026-12-18
+106410,239412,23S,29E,10,E,E,SWNW,NM230230S0290E0,T23S R29E S10,Eddy,Eddy,100,100.0,17430851,Archived regional survey matched map geometry,Drawn,2026-12-18
+106410,239413,23S,29E,10,L,L,NWSW,NM230230S0290E0,T23S R29E S10,Eddy,Eddy,100,100.0,17429910,Archived regional survey matched map geometry,Drawn,2026-12-18
+106410,239414,23S,29E,10,M,M,SWSW,NM230230S0290E0,T23S R29E S10,Eddy,Eddy,100,99.992789,17430663,Archived regional survey matched map geometry,Drawn,2026-12-18
+107585,112124,23N,33E,15,A,A,NENE,NM230230N0330E0,T23N R33E S15,Union,Union,100,99.937319,18222367,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+107585,112175,23N,33E,15,B,B,NWNE,NM230230N0330E0,T23N R33E S15,Union,Union,100,99.945946,18222291,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+107585,112176,23N,33E,15,G,G,SWNE,NM230230N0330E0,T23N R33E S15,Union,Union,100,100.0,18222361,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+107585,112193,23N,33E,15,H,H,SENE,NM230230N0330E0,T23N R33E S15,Union,Union,100,99.993317,18222286,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+107585,112194,23N,33E,15,I,I,NESE,NM230230N0330E0,T23N R33E S15,Union,Union,100,100.0,18222373,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+107585,112273,23N,33E,15,J,J,NWSE,NM230230N0330E0,T23N R33E S15,Union,Union,100,100.0,18222279,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+107585,112274,23N,33E,15,O,O,SWSE,NM230230N0330E0,T23N R33E S15,Union,Union,100,100.0,18222345,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+107585,112275,23N,33E,15,P,P,SESE,NM230230N0330E0,T23N R33E S15,Union,Union,100,99.995898,18222301,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+107585,112276,23S,33E,10,A,A,NENE,NM230230S0330E0,T23S R33E S10,Lea,Lea,100,99.840942,17449090,Archived regional survey matched map geometry,Drawn,2026-12-18
+107585,185169,23S,33E,10,B,B,NWNE,NM230230S0330E0,T23S R33E S10,Lea,Lea,100,99.952594,17450207,Archived regional survey matched map geometry,Drawn,2026-12-18
+107585,185170,23S,33E,10,G,G,SWNE,NM230230S0330E0,T23S R33E S10,Lea,Lea,100,100.0,17449491,Archived regional survey matched map geometry,Drawn,2026-12-18
+107585,185179,23S,33E,10,H,H,SENE,NM230230S0330E0,T23S R33E S10,Lea,Lea,100,99.976288,17450057,Archived regional survey matched map geometry,Drawn,2026-12-18
+107585,185180,23S,33E,10,I,I,NESE,NM230230S0330E0,T23S R33E S10,Lea,Lea,100,100.0,17449806,Archived regional survey matched map geometry,Drawn,2026-12-18
+107585,185181,23S,33E,10,J,J,NWSE,NM230230S0330E0,T23S R33E S10,Lea,Lea,100,100.0,17449764,Archived regional survey matched map geometry,Drawn,2026-12-18
+107585,185182,23S,33E,10,O,O,SWSE,NM230230S0330E0,T23S R33E S10,Lea,Lea,100,99.949471,17448733,Archived regional survey matched map geometry,Drawn,2026-12-18
+107585,185184,23S,33E,10,P,P,SESE,NM230230S0330E0,T23S R33E S10,Lea,Lea,100,99.979336,17449036,Archived regional survey matched map geometry,Drawn,2026-12-18
+109424,7606,26N,26E,11,B,B,NWNE,NM230260N0260E0,T26N R26E S11,Colfax,Colfax,100,100.0,18214386,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109424,7607,26N,26E,11,A,A,NENE,NM230260N0260E0,T26N R26E S11,Colfax,Colfax,100,99.964956,18214404,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109424,7608,26N,26E,11,G,G,SWNE,NM230260N0260E0,T26N R26E S11,Colfax,Colfax,100,100.0,18214416,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109424,7609,26N,26E,11,H,H,SENE,NM230260N0260E0,T26N R26E S11,Colfax,Colfax,100,99.982927,18214363,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109424,7610,26N,26E,11,J,J,NWSE,NM230260N0260E0,T26N R26E S11,Colfax,Colfax,100,100.0,18214104,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109424,190687,26S,26E,2,B,B,NWNE,NM230260S0260E0,T26S R26E S2,Eddy,Eddy,100,99.928708,17410233,Archived regional survey matched map geometry,Drawn,2026-12-18
+109424,190688,26S,26E,2,A,A,NENE,NM230260S0260E0,T26S R26E S2,Eddy,Eddy,100,99.967803,17409928,Archived regional survey matched map geometry,Drawn,2026-12-18
+109424,190689,26S,26E,2,G,G,SWNE,NM230260S0260E0,T26S R26E S2,Eddy,Eddy,100,100.0,17410069,Archived regional survey matched map geometry,Drawn,2026-12-18
+109424,190690,26S,26E,2,H,H,SENE,NM230260S0260E0,T26S R26E S2,Eddy,Eddy,100,99.999088,17410281,Archived regional survey matched map geometry,Drawn,2026-12-18
+109424,237288,26N,26E,11,I,I,NESE,NM230260N0260E0,T26N R26E S11,Colfax,Colfax,100,99.944152,18214150,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109424,237289,26N,26E,11,O,O,SWSE,NM230260N0260E0,T26N R26E S11,Colfax,Colfax,100,99.998363,18214216,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109424,237290,26N,26E,11,P,P,SESE,NM230260N0260E0,T26N R26E S11,Colfax,Colfax,100,99.911006,18214039,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109477,233360,20N,30E,14,B,B,NWNE,NM230200N0300E0,T20N R30E S14,Harding,Harding,100,99.990146,18191144,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109477,233361,20N,30E,14,G,G,SWNE,NM230200N0300E0,T20N R30E S14,Harding,Harding,100,100.0,18191147,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109477,233362,20N,30E,14,J,J,NWSE,NM230200N0300E0,T20N R30E S14,Harding,Harding,100,100.0,18191117,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109477,233363,20N,30E,14,O,O,SWSE,NM230200N0300E0,T20N R30E S14,Harding,Harding,100,100.0,18191213,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+109477,233364,20S,30E,11,B,B,NWNE,NM230200S0300E0,T20S R30E S11,Eddy,Eddy,100,99.998341,17439628,Archived regional survey matched map geometry,Drawn,2026-12-18
+109477,233365,20S,30E,11,G,G,SWNE,NM230200S0300E0,T20S R30E S11,Eddy,Eddy,100,100.0,17439590,Archived regional survey matched map geometry,Drawn,2026-12-18
+109477,233366,20S,30E,11,J,J,NWSE,NM230200S0300E0,T20S R30E S11,Eddy,Eddy,100,100.0,17439414,Archived regional survey matched map geometry,Drawn,2026-12-18
+109477,233367,20S,30E,11,O,O,SWSE,NM230200S0300E0,T20S R30E S11,Eddy,Eddy,100,99.980212,17440323,Archived regional survey matched map geometry,Drawn,2026-12-18
+110497,124668,15S,28E,34,B,B,NWNE,NM230150S0280E0,T15S R28E S34,Chaves,Chaves,100,99.986235,17605192,Archived regional survey matched map geometry,Drawn,2026-12-18
+110497,124669,15S,28E,34,G,G,SWNE,NM230150S0280E0,T15S R28E S34,Chaves,Chaves,100,100.0,17604255,Archived regional survey matched map geometry,Drawn,2026-12-18
+110497,124670,15S,28E,34,J,J,NWSE,NM230150S0280E0,T15S R28E S34,Chaves,Chaves,100,100.0,17602920,Archived regional survey matched map geometry,Drawn,2026-12-18
+110497,124671,15S,28E,34,O,O,SWSE,NM230150S0280E0,T15S R28E S34,Chaves,Chaves,100,99.920936,17602809,Archived regional survey matched map geometry,Drawn,2026-12-18
+111185,256403,23N,30E,5,1,A,LOT 1,NM230230N0300E0,T23N R30E S5,Union,Union,100,99.955843,18281953,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+111185,256404,23N,30E,5,H,H,SENE,NM230230N0300E0,T23N R30E S5,Union,Union,100,99.985826,18219405,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+111185,256405,23N,30E,5,I,I,NESE,NM230230N0300E0,T23N R30E S5,Union,Union,100,99.958377,18219431,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+111185,256406,23N,30E,5,P,P,SESE,NM230230N0300E0,T23N R30E S5,Union,Union,100,99.984571,18219402,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+111185,256407,23S,30E,8,A,A,NENE,NM230230S0300E0,T23S R30E S8,Eddy,Eddy,100,99.992943,17430598,Archived regional survey matched map geometry,Drawn,2026-12-18
+111185,256408,23S,30E,8,H,H,SENE,NM230230S0300E0,T23S R30E S8,Eddy,Eddy,100,100.0,17430802,Archived regional survey matched map geometry,Drawn,2026-12-18
+111185,256409,23S,30E,8,I,I,NESE,NM230230S0300E0,T23S R30E S8,Eddy,Eddy,100,100.0,17430807,Archived regional survey matched map geometry,Drawn,2026-12-18
+111185,256410,23S,30E,8,P,P,SESE,NM230230S0300E0,T23S R30E S8,Eddy,Eddy,100,99.979502,17429308,Archived regional survey matched map geometry,Drawn,2026-12-18
+111185,256411,23S,30E,17,A,A,NENE,NM230230S0300E0,T23S R30E S17,Eddy,Eddy,100,99.902373,17429637,Archived regional survey matched map geometry,Drawn,2026-12-18
+111185,256412,23S,30E,17,H,H,SENE,NM230230S0300E0,T23S R30E S17,Eddy,Eddy,100,99.89665,17430544,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269768,23S,29E,30,B,B,NWNE,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,99.998859,17427527,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269769,23S,29E,30,C,C,NENW,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,99.985224,17427616,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269770,23S,29E,30,F,F,SENW,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,100.0,17427703,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269771,23S,29E,30,G,G,SWNE,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,100.0,17427937,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269772,23S,29E,30,J,J,NWSE,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,100.0,17427785,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269773,23S,29E,30,K,K,NESW,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,100.0,17428018,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269774,23S,29E,30,N,N,SESW,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,99.954455,17428861,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269775,23S,29E,30,O,O,SWSE,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,99.963851,17427567,Archived regional survey matched map geometry,Drawn,2026-12-18
+112314,269776,29N,31E,31,B,B,NWNE,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251748,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+112314,269777,29N,31E,31,C,C,NENW,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251541,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+112314,269778,29N,31E,31,F,F,SENW,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251562,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+112314,269779,29N,31E,31,G,G,SWNE,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251502,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+112314,269780,29N,31E,31,J,J,NWSE,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251383,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+112314,269781,29N,31E,31,K,K,NESW,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251403,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+112314,269782,29N,31E,31,N,N,SESW,NM230290N0310E0,T29N R31E S31,Union,Union,100,99.931948,18251386,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+112314,269783,29N,31E,31,O,O,SWSE,NM230290N0310E0,T29N R31E S31,Union,Union,100,99.961162,18251381,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278668,29N,31E,31,C,C,NENW,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251541,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278669,29N,31E,31,B,B,NWNE,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251748,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278670,29N,31E,31,F,F,SENW,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251562,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278671,29N,31E,31,G,G,SWNE,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251502,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278672,29N,31E,31,K,K,NESW,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251403,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278673,29N,31E,31,J,J,NWSE,NM230290N0310E0,T29N R31E S31,Union,Union,100,100.0,18251383,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278674,29N,31E,31,N,N,SESW,NM230290N0310E0,T29N R31E S31,Union,Union,100,99.931948,18251386,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278675,29N,31E,31,O,O,SWSE,NM230290N0310E0,T29N R31E S31,Union,Union,100,99.961162,18251381,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113484,278676,23S,29E,30,C,C,NENW,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,99.985224,17427616,Archived regional survey matched map geometry,Drawn,2026-12-18
+113484,278677,23S,29E,30,B,B,NWNE,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,99.998859,17427527,Archived regional survey matched map geometry,Drawn,2026-12-18
+113484,278678,23S,29E,30,F,F,SENW,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,100.0,17427703,Archived regional survey matched map geometry,Drawn,2026-12-18
+113484,278679,23S,29E,30,G,G,SWNE,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,100.0,17427937,Archived regional survey matched map geometry,Drawn,2026-12-18
+113484,278680,23S,29E,30,K,K,NESW,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,100.0,17428018,Archived regional survey matched map geometry,Drawn,2026-12-18
+113484,278681,23S,29E,30,J,J,NWSE,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,100.0,17427785,Archived regional survey matched map geometry,Drawn,2026-12-18
+113484,278682,23S,29E,30,N,N,SESW,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,99.954455,17428861,Archived regional survey matched map geometry,Drawn,2026-12-18
+113484,278683,23S,29E,30,O,O,SWSE,NM230230S0290E0,T23S R29E S30,Eddy,Eddy,100,99.963851,17427567,Archived regional survey matched map geometry,Drawn,2026-12-18
+113913,161450,23S,19E,17,B,B,NWNE,NM230230S0190E0,T23S R19E S17,Otero,Otero,100,100.0,17373153,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,161451,23S,19E,17,A,A,NENE,NM230230S0190E0,T23S R19E S17,Otero,Otero,100,99.994664,17373384,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,161452,23S,19E,17,G,G,SWNE,NM230230S0190E0,T23S R19E S17,Otero,Otero,100,100.0,17374077,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,161453,23S,19E,17,H,H,SENE,NM230230S0190E0,T23S R19E S17,Otero,Otero,100,99.944373,17372543,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,161454,23S,19E,17,J,J,NWSE,NM230230S0190E0,T23S R19E S17,Otero,Otero,100,100.0,17373943,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273129,23S,19E,17,I,I,NESE,NM230230S0190E0,T23S R19E S17,Otero,Otero,100,99.978763,17372648,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273130,23S,19E,17,O,O,SWSE,NM230230S0190E0,T23S R19E S17,Otero,Otero,100,99.975718,17373310,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273131,23S,19E,17,P,P,SESE,NM230230S0190E0,T23S R19E S17,Otero,Otero,100,99.945619,17373289,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273132,23S,19E,20,B,B,NWNE,NM230230S0190E0,T23S R19E S20,Otero,Otero,100,99.975565,17373903,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273133,23S,19E,20,A,A,NENE,NM230230S0190E0,T23S R19E S20,Otero,Otero,100,99.986103,17372550,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273134,23S,19E,20,G,G,SWNE,NM230230S0190E0,T23S R19E S20,Otero,Otero,100,100.0,17372510,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273135,23S,19E,20,H,H,SENE,NM230230S0190E0,T23S R19E S20,Otero,Otero,100,99.992708,17373532,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273136,23S,19E,20,J,J,NWSE,NM230230S0190E0,T23S R19E S20,Otero,Otero,100,100.0,17373477,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273137,23S,19E,20,I,I,NESE,NM230230S0190E0,T23S R19E S20,Otero,Otero,100,100.0,17373729,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273138,23S,19E,20,O,O,SWSE,NM230230S0190E0,T23S R19E S20,Otero,Otero,100,100.0,17372417,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18
+113913,273139,23S,19E,20,P,P,SESE,NM230230S0190E0,T23S R19E S20,Otero,Otero,100,99.980076,17374316,"Separate BLM query 2027-01-02 UTC, outside regional survey",Undrawn in regional file,2026-12-18

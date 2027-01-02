@@ -139,13 +139,12 @@ function mount(api0){
    }
    for(const t of data.triangles[i])idx[io++]=base+t;
   }
-  const paths=[],bottoms=[],surface=[];
+  const paths=[],bottoms=[];
   for(const w of wells){
    for(const [a,b] of wellLines(w)){const x=proj(a),y=proj(b);paths.push(x[0],x[1],y[0],y[1]);}
    for(const b of w.bottoms||[]){const x=proj(b);bottoms.push(x[0],x[1],x[0],x[1]);}
-   if(!(w.bottoms||[]).length){const x=proj(w.surface);surface.push(x[0],x[1],x[0],x[1]);}
   }
-  return {fill,idx,lines:new Float32Array(lines),paths:new Float32Array(paths),bottoms:new Float32Array(bottoms),surface:new Float32Array(surface)};
+  return {fill,idx,lines:new Float32Array(lines),paths:new Float32Array(paths),bottoms:new Float32Array(bottoms)};
  }
 
  function createWebGL(canvas){
@@ -179,7 +178,7 @@ function mount(api0){
    buf(gl.ARRAY_BUFFER,g.fill);
    let loc=gl.getAttribLocation(fp,"a_pos");gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
    buf(gl.ELEMENT_ARRAY_BUFFER,g.idx);out.fillCount=g.idx.length;
-   for(const name of ["lines","paths","bottoms","surface"]){
+   for(const name of ["lines","paths","bottoms"]){
     const v=gl.createVertexArray();out.vaos.push(v);gl.bindVertexArray(v);
     gl.bindBuffer(gl.ARRAY_BUFFER,corner);
     const c=gl.getAttribLocation(lp,"a_corner");gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,2,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(c,0);
@@ -213,7 +212,6 @@ function mount(api0){
    line("lines",highlight?[.85,.25,.01,1]:[.49,.13,.81,.75],highlight?3:1.1,false);
    line("paths",[0,.47,.40,.95],2.4,false);
    line("bottoms",[.85,.08,.20,1],6,true);
-   line("surface",[0,.47,.40,1],6,true);
   }
   canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();lost=true;});
   canvas.addEventListener("webglcontextrestored",()=>{
@@ -249,7 +247,6 @@ function mount(api0){
       ctx.strokeStyle="rgb(0,120,102)";ctx.lineWidth=2.4*dpr;ctx.beginPath();
       for(const [a,c] of wellLines(wl)){const x=pt(a),y=pt(c);ctx.moveTo(x[0],x[1]);ctx.lineTo(y[0],y[1]);}ctx.stroke();
       for(const c of (wl.bottoms||[])){const x=pt(c);ctx.fillStyle="rgb(217,20,51)";ctx.fillRect(x[0]-3*dpr,x[1]-3*dpr,6*dpr,6*dpr);}
-      if(!(wl.bottoms||[]).length){const x=pt(wl.surface);ctx.fillStyle="rgb(0,120,102)";ctx.fillRect(x[0]-3*dpr,x[1]-3*dpr,6*dpr,6*dpr);}
      }
     };
     const visible=[];
@@ -280,7 +277,7 @@ function mount(api0){
   last={units:units.reduce((n,u)=>n+(u.drawn?1:0),0),polygons:data.geometries.length,
    wellPaths:data.fallbackWells.reduce((n,wl)=>n+wellLines(wl).length,0),
    bottomHoles:data.fallbackWells.reduce((n,wl)=>n+(wl.bottoms||[]).length,0),
-   surfaceFallbackPoints:data.fallbackWells.filter(wl=>!(wl.bottoms||[]).length).length,
+   surfaceFallbackPoints:0,
    ms:Math.round((performance.now()-start)*10)/10};
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw();});}
@@ -321,11 +318,18 @@ function mount(api0){
    undrawn_tracts:missing.map(tractText).join("; ")
   };
  }
+ function bottomField(w){
+  if(!(w.bottoms||[]).length)return "unavailable";
+  // Spacing can load independently of Wells. Only the full table has the calls.
+  if(!window.NM_BOTTOM_HOLES)return "footage-stated";
+  const b=window.NMBottomHoleFacilities.bottomFields(w.api);
+  return b.bottom_records||[b.bottom_hole,b.bottom_section,b.bottom_footage].filter(Boolean).join(" · ");
+ }
  function wellRecord(w){
   return {well:w.name,API:w.api,type:w.type,spacing_units:w.units.length?w.units.join(", "):"None (spc_unit_idn 0)",
-   representation:"Surface hole to bottom hole; display only",
+   representation:(w.bottoms||[]).length?"Surface hole to footage-stated bottom; display only":"Bottom unavailable",
    direction:w.direction||"Not recorded",
-   bottom_hole:w.bottoms.length?w.bottoms.map(p=>p[1]+", "+p[0]).join("; "):"No bottom-hole record; surface point shown",
+   bottom_hole:bottomField(w),
    holding_test:"Points only; the displayed path is not a holding test"};
  }
  function unitsAt(lon,lat){
@@ -341,6 +345,7 @@ function mount(api0){
   if(!active())return [];
   const p=map.latLngToContainerPoint(latlng),out=[];
   for(const w of data.fallbackWells){
+   if(!w.bottoms?.length)continue;
    let best=Infinity;
    const points=[w.surface,...w.bottoms];
    for(const q of points){const c=map.latLngToContainerPoint([q[1],q[0]]);best=Math.min(best,c.distanceTo(p));}
@@ -368,7 +373,7 @@ function mount(api0){
   if(!active())return false;
   const w=data.fallbackWells.find(x=>digits(x.api)===digits(api));if(!w)return false;
   selected={kind:"well",well:w};
-  if(zoom){const pts=[w.surface,...w.bottoms].map(p=>[p[1],p[0]]);map.fitBounds(pts,{maxZoom:15,animate:false,padding:[30,30]});}
+  if(zoom&&w.bottoms?.length){const pts=[w.surface,...w.bottoms].map(p=>[p[1],p[0]]);map.fitBounds(pts,{maxZoom:15,animate:false,padding:[30,30]});}
   redrawSelection();showSelection();return true;
  }
  const selection=$("spacingUnitsSelection");
@@ -433,7 +438,7 @@ function mount(api0){
  function clickRecords(latlng){
   if(!active()||!latlng)return [];
   const out=[];
-  for(const w of wellsAt(latlng).slice(0,8))out.push({kind:"spacingWellPath",label:"Well path · "+w.name,
+  for(const w of wellsAt(latlng).slice(0,8))out.push({kind:"spacingWellPath",label:"Well path · footage-stated bottom · "+w.name,
    preview:["API "+w.api+" · no drawable spacing unit"],source:"OCD wells and bottom holes; display only",
    available:active,open:()=>selectWell(w.api,false),record:()=>wellRecord(w)});
   const us=unitsAt(latlng.lng,latlng.lat);
@@ -460,8 +465,13 @@ function mount(api0){
    await ensure();
    if(token!==seq||!box.checked)return;
    if(!map.hasLayer(layer))layer.addTo(map);
-   note.textContent="CHECK · The spacing and fallback files cover Lea and Eddy. Other counties are unverified. "+data.counts.full.toLocaleString()+" fully drawn · "+data.counts.partial.toLocaleString()+" partially drawn · "+data.counts.none.toLocaleString()+
-    " not drawn. "+data.fallbackWells.length.toLocaleString()+" producing wells without a drawable unit are shown as teal paths; red marks bottom holes. Paths are display only.";
+   note.textContent="CHECK · Well links and fallback wells cover only Lea and Eddy. In the December 29, 2026 file, 21 units list tracts in other counties and 13 have no OCD acreage rows. County coverage elsewhere is incomplete. "+data.counts.full.toLocaleString()+" fully drawn · "+data.counts.partial.toLocaleString()+" partially drawn · "+data.counts.none.toLocaleString()+
+    " not drawn. "+data.fallbackWells.filter(w=>w.bottoms?.length).length.toLocaleString()+" producing wells without a drawable unit have teal paths to red, footage-stated bottoms. Wells with unavailable bottoms have no path or bottom marker. Paths are display only.";
+   for(const [file,label] of [["units","Unit checks"],["tracts","Tract checks"]]){
+    const link=document.createElement("a");
+    link.href="coverage/spacing-"+file+".csv";link.download="spacing-"+file+".csv";
+    link.textContent=label+" (CSV)";note.append(" ",link);
+   }
    renderSearch();
   }catch(e){
    if(token!==seq)return;

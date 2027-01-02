@@ -343,29 +343,45 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
   data=window.NM_AUTOFIT_WELLS;ext=window.NM_AUTOFIT_EXT;params=null;
   if(!data?.wells)throw Error("Auto-fit data file did not define NM_AUTOFIT_WELLS");
   if(!ext?.wells)throw Error("Derived auto-fit file did not define NM_AUTOFIT_EXT");
+  const rows=await summary();
+  if(!Array.isArray(rows)||!rows.length)throw Error("GO-TECH summary labels unavailable");
+  indexFormations(rows);
   return window.NM_AUTOFIT_WELLS;
  })().catch(e=>{loading=null;throw e;});
  const anchorKey=()=>mk(data.meta.anchor);
  const opName=api=>{const e=ext?.wells?.[api];return e?ext.operators[e.op]:(operatorOf?.(api)||"Operator not recorded");};
- /* formation filter: one well = one GO-TECH group (first listed summary tag). Applied to the well list BEFORE the
-    roll-up, so every row comes from the same filtered wells. null = all formations. Follows the map's Formation
-    select (a GO-TECH group sets it, "All" clears it); several formations can be ticked in the auto-fit views. */
- const FM_CHOICES=["Bone Spring","Wolfcamp","Delaware","Grayburg-San Andres","Glorieta-Yeso","Other",NOGROUP];
- let fmFilter=null,ivFilter=null,sumFm=null;
- const summaryGroup=api=>{if(!sumFm&&Array.isArray(root.NM_WELLS_SUMMARY)){sumFm=new Map();for(const w of root.NM_WELLS_SUMMARY)sumFm.set(w.api,w.formations?.[0]||NOGROUP);}return sumFm?.get(api)||null;};
- const fmOf=api=>groupOf(api)||summaryGroup(api)||NOGROUP;
+ // Broad GO-TECH groups retain the first-tag convention. Where GO-TECH
+ // supplies raw pool names, any matching tag includes the whole well once.
+ let fmFilter=null,ivFilter=null,sumFm=null,availableFm=null;
+ function indexFormations(rows){
+  sumFm=new Map();
+  for(const w of rows){
+   const names=w.formations?.filter(Boolean)||[];
+   if(names.length)sumFm.set(w.api,w.reportedBins?names:names.slice(0,1));
+  }
+  availableFm=new Set();
+  for(const api of Object.keys(data.wells))for(const label of groupsOf(api))availableFm.add(label);
+  if(fmFilter){
+   fmFilter=new Set([...fmFilter].filter(validFormation));
+   if(!fmFilter.size)fmFilter=null;
+  }
+ }
+ const noLabel=[NOGROUP];
+ const groupsOf=api=>sumFm?.get(api)||noLabel;
+ const fmOf=api=>groupsOf(api)[0];
+ const validFormation=g=>typeof g==="string"&&!!g&&g!=="All"&&!g.startsWith("interval:")&&(!availableFm||availableFm.has(g));
  // A plot launched from the point panel belongs to that panel's view.
  function preferences(owner="map2d"){
   if(owner==="map2d")return {owner,horizon,opFilter,fmFilter,ivFilter};
   const saved=root.NMMapStates[owner].read("autofit");
-  const selected=(Array.isArray(saved.formations)?saved.formations:[]).filter(k=>FM_CHOICES.includes(k));
+  const selected=(Array.isArray(saved.formations)?saved.formations:[]).filter(validFormation);
   return {owner,horizon:HORIZONS.includes(saved.horizon)?saved.horizon:20,opFilter:null,fmFilter:selected.length?new Set(selected):null,ivFilter:null};
  }
  function updateGroup(owner,patch){
   root.NMMapStates[owner].save("autofit",patch);
   if(group?.owner===owner)renderGroup();
  }
- const applyFm=(apis,{fmFilter,ivFilter}=preferences())=>{if(!fmFilter&&!ivFilter)return apis;return apis.filter(a=>(fmFilter&&fmFilter.has(fmOf(a)))||(ivFilter&&[...ivFilter].some(iv=>root.NMIntervals?.has(iv,a))));};
+ const applyFm=(apis,{fmFilter,ivFilter}=preferences())=>{if(!fmFilter&&!ivFilter)return apis;return apis.filter(a=>(fmFilter&&groupsOf(a).some(g=>fmFilter.has(g)))||(ivFilter&&[...ivFilter].some(iv=>root.NMIntervals?.has(iv,a))));};
  const applyFilter=(apis,prefs=preferences())=>applyFm(prefs.opFilter?apis.filter(a=>opName(a)===prefs.opFilter):apis,prefs);
  const ivLabel=v=>{const c=root.NMIntervals?.choices?.find(([k])=>k===v);return c?"Recovery · "+c[1]:v;};
  const fmLabel=({fmFilter,ivFilter}=preferences())=>{const parts=[...(fmFilter||[]),...[...(ivFilter||[])].map(ivLabel)];return parts.length?parts.join(" + "):"All formations";};
@@ -393,14 +409,22 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
    el(d,"span","Formation filter: "+fmLabel(prefs)+" — DCA rows use only these formations' wells ");
    const b=el(d,"button","Remove formation filter (all formations)",{type:"button"});b.dataset.fmClear="1";b.onclick=()=>owner==="map2d"?setFm(null):updateGroup(owner,{formations:[]});}
  }
- function formationControl(p,prefs=preferences()){
+ function formationControl(p,prefs=preferences(),apis=Object.keys(data.wells)){
+  const names=new Set();
+  for(const api of apis)for(const label of groupsOf(api))names.add(label);
+  if(!names.size)return;
   const {fmFilter,owner}=prefs;
+  const wasOpen=!!p._afGroupOpen;
   const box=el(p,"div",null,{className:"af-fm"});box.dataset.fm=fmFilter?[...fmFilter].join("|"):"";
-  el(box,"span","Formation: ",{className:"autofit-note"});
-  for(const g of FM_CHOICES){const lab=el(box,"label");lab.style.marginRight="6px";lab.style.whiteSpace="nowrap";
+  const pick=el(box,"details",null);pick.open=wasOpen;pick.ontoggle=()=>{if(pick.isConnected)p._afGroupOpen=pick.open;};
+  el(pick,"summary","GO-TECH formation or pool ("+names.size+")");
+  const choices=el(pick,"div",null);
+  choices.style.cssText="max-height:180px;overflow:auto";
+  el(pick,"p","The six broad groups cover only Lea and Eddy and use the first GO-TECH tag. Other counties use reported pools and match any listed tag. Each matching API contributes its whole history once. Volumes are not allocated to individual pools.",{className:"autofit-note"});
+  for(const g of [...names].sort((a,b)=>a.localeCompare(b))){const lab=el(choices,"label");lab.style.marginRight="6px";lab.style.whiteSpace="nowrap";
    const cb=el(lab,"input",null,{type:"checkbox",value:g,checked:!!fmFilter?.has(g)});cb.dataset.fmChoice=g;lab.append(" "+g);
    cb.onchange=()=>{const s=new Set(fmFilter||[]);if(cb.checked)s.add(g);else s.delete(g);if(owner==="map2d")setFm(s.size?[...s]:null);else updateGroup(owner,{formations:[...s]});};}
-  el(box,"span"," (none ticked = all formations)",{className:"autofit-note"});
+  el(pick,"span","No selection includes all formations.",{className:"autofit-note"});
   return box;
  }
  /* ---- cases table ---- */
@@ -516,7 +540,7 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
   pbody.replaceChildren();filterNote(pbody,prefs);
   const ctl=el(pbody,"div",null,{className:"af-controls"});horizonSelect(ctl,"afPaneHorizon",group.owner);
   el(ctl,"span","Anchor: end of "+data.meta.anchor+" · window "+data.meta.window.join(" – "),{className:"autofit-note"});
-  formationControl(pbody,prefs);
+  formationControl(pbody,prefs,group.all);
   const plots=el(pbody,"div",null,{className:"af-plots"});
   for(const ph of ["oil","gas"])plot(plots,groupPlot(apis,data.wells,ext.wells,ph,horizon,anchorKey()),ph,group.label+" · "+(ph==="oil"?"Oil":"Gas")+" · summed supported wells");
   noneBlock(pbody,res);
@@ -552,7 +576,7 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
   const render=()=>{
    const r=box.result;if(!r||current?.api!==api)return;out.replaceChildren();box.dataset.state="done";
    if(opFilter&&opName(api)!==opFilter)el(out,"div","This well's operator ("+opName(api)+") is outside the active operator filter ("+opFilter+"); it is excluded from filtered roll-ups.",{className:"af-filter"});
-   if(fmFilter&&!fmFilter.has(fmOf(api)))el(out,"div","This well's formation ("+fmOf(api)+") is outside the active formation filter ("+fmLabel()+"); it is excluded from filtered roll-ups.",{className:"af-filter"});
+   if(fmFilter&&sumFm&&!groupsOf(api).some(g=>fmFilter.has(g)))el(out,"div","This well's formation or pool ("+groupsOf(api).join(", ")+") is outside the active formation filter ("+fmLabel()+"); it is excluded from filtered roll-ups.",{className:"af-filter"});
    const sum=el(out,"p",null,{className:"autofit-summary",id:"autofitSummary"});
    const est=f=>f.supported?nf(f.asfit?f.asfit[horizon].eur:f.horizons[horizon].eur)+" "+f.unit:"unknown (not analyzable)";
    sum.textContent="EUR-"+horizon+" (P50 · as-fit) · oil: "+est(r.oil)+" · gas: "+est(r.gas)+" · anchor "+r.anchor+". The proven minimum (P90, exponential) is in the table below.";
@@ -633,7 +657,7 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
  }
  /* ---- county panel: statewide, Lea + Eddy or one county ---- */
  const det=el(countyHost,"details",null,{id:"autofitCountyDetails"});
- const dsum=el(det,"summary","County auto-fit EUR roll-up · New Mexico · Recovery Explorer method");makeFloating(det,dsum);
+ const dsum=el(det,"summary","County auto-fit EUR roll-up · New Mexico GO-TECH data");makeFloating(det,dsum);
  const cctl=el(det,"div",null,{className:"autofit-controls af-controls"});
  const ctog=el(el(cctl,"label","County "),"select",null,{id:"autofitCountyToggle"});
  for(const [v,t] of [["both","All counties"],["lea-eddy","Lea + Eddy (both)"],...NMCountyNames.map(n=>[n,n])])ctog.add(new Option(t,v));
@@ -644,17 +668,20 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
  if(saved.county==="lea-eddy"||NMCountyNames.includes(saved.county))ctog.value=saved.county;
  caveat(det);let countyOn=false;
  function renderCounty(){
-  if(!countyOn||!data)return;cout.replaceChildren();filterNote(cout);formationControl(cout);
+  if(!countyOn||!data)return;cout.replaceChildren();filterNote(cout);
   const which=ctog.value,list=countyGroup(which);
+  const byCounty=new Map(list.map(c=>[c,[]]));
+  for(const api of Object.keys(data.wells))byCounty.get(NMApiCounties[api.slice(0,5)])?.push(api);
+  formationControl(cout,preferences(),[...byCounty.values()].flat());
   for(const c of list){
-   const apis=applyFilter(Object.keys(data.wells).filter(a=>NMApiCounties[a.slice(0,5)]===c));
+   const apis=applyFilter(byCounty.get(c));
    if(!apis.length){el(cout,"p",c+" County · CHECK · No matching archive APIs. Production unverified.");continue;}
    const res=rollupFull(apis,data.wells,ext.wells,params);
    const h=el(cout,"h4",c+" County");h.dataset.county=c;
    const tb=casesTable(cout,res);tb.dataset.county=c;
   }
   countyHost.dataset.state="done";countyHost.dataset.county=which;
-  el(cout,"p","Anchor: end of "+data.meta.anchor+"; screening window "+data.meta.window.join(" – ")+". Wells = every API in the packaged GO-TECH county archive. Totals include supported wells only.",{className:"autofit-note"});
+  el(cout,"p","The Recovery Explorer method uses the GO-TECH archive for 16 counties. The separate Recovery crosswalk covers Lea and Eddy only. Anchor at the end of "+data.meta.anchor+"; screening window "+data.meta.window.join(" – ")+". Wells = every API in the packaged GO-TECH county archive. Totals include supported wells only.",{className:"autofit-note"});
  }
  crun.onclick=()=>{cout.replaceChildren(el(null,"p","Loading per-well auto-fit results for every packaged well…"));loadData().then(()=>{countyOn=true;renderCounty();}).catch(e=>cout.replaceChildren(el(null,"p","Roll-up unavailable: "+String(e?.message??e))));};
  ctog.onchange=()=>{store.save("autofit",{county:ctog.value});renderCounty();if(group?.kind==="county")selectCounty(ctog.value);};
@@ -697,10 +724,10 @@ function mount({after,loadScript,wellsIn,summary,operatorOf}){
  if(saved.stream==="gas")ostream.value="gas";
  ostream.onchange=()=>{store.save("autofit",{stream:ostream.value});renderOps();};listeners.add(renderOps);
  function setFilter(name){opFilter=name||null;document.body.dataset.autofitOperator=opFilter||"";changed();}
- function setFm(list){const arr=list||[];const s=arr.filter(g=>FM_CHOICES.includes(g));const ivs=arr.filter(g=>typeof g==="string"&&g.startsWith("interval:"));fmFilter=s.length?new Set(s):null;ivFilter=ivs.length?new Set(ivs):null;const all=[...(fmFilter||[]),...(ivFilter||[])];document.body.dataset.autofitFormation=all.join("|");changed();}
+ function setFm(list){const arr=list||[];const s=arr.filter(validFormation);const ivs=arr.filter(g=>root.NMIntervals?.choices?.some(([key])=>key===g));fmFilter=s.length?new Set(s):null;ivFilter=ivs.length?new Set(ivs):null;const all=[...(fmFilter||[]),...(ivFilter||[])];document.body.dataset.autofitFormation=all.join("|");changed();}
  // follow the map's Formation selection (single or multi-select GO-TECH groups and/or Recovery intervals).
  const mapFm=document.getElementById("formation");
- const fromMap=()=>{const sel=root.NMFormationSelection?.get?.();if(Array.isArray(sel)){setFm(sel.length?sel:null);return;}const v=mapFm?.value;if(v==="All")setFm(null);else if(FM_CHOICES.includes(v)||String(v).startsWith("interval:"))setFm([v]);};
+ const fromMap=()=>{const sel=root.NMFormationSelection?.get?.();if(Array.isArray(sel)){setFm(sel.length?sel:null);return;}const v=mapFm?.value;if(v==="All")setFm(null);else if(validFormation(v)||String(v).startsWith("interval:"))setFm([v]);};
  if(mapFm){mapFm.addEventListener("change",fromMap);mapFm.addEventListener("gridformation",fromMap);}
  if(Array.isArray(saved.formations))setFm(saved.formations);
  else if(mapFm)fromMap();

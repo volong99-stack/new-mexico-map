@@ -33,7 +33,7 @@ async function recoveryStream(node,row){
  const id=row.source_stream_index, source=window.NM_REF_PRODUCTION?.records?.[id];
  const card=make(node,"section",null,"nm-stream-chart");
  card.dataset.stream=String(id);
- make(card,"strong","Recovery stream "+id+" · "+display(row.pool));
+ make(card,"strong","Lea and Eddy Recovery stream "+id+" · "+display(row.pool));
  const state=make(card,"p","Reading this stream’s local monthly rows…");
  try{
   if(!source||source[0]!==row.api10||window.NM_REF_PRODUCTION.pools[source[4]]!==row.pool)
@@ -92,6 +92,7 @@ async function recoveryStream(node,row){
 function enrich(node,row){
  if(!node.isConnected||!row)return;
  node.classList.add("nm-point-report");
+ if(window.NMSourceFlag)window.NMSourceFlag.show(node,row.source_id||row.sourceId||null,row);
  attributes(node,row);
  if(row.layer==="Reference production")recoveryStream(node,row);
  const id=exactApi(row.api10??row.api);

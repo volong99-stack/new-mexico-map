@@ -42,12 +42,10 @@ function select(scope,index){
  if(!field||!scope.key||!scope.formation||scope.county&&!counties.includes(scope.county)||
    scope.kind==="county"&&(!counties.includes(scope.key)||scope.county&&scope.key!==scope.county))
    throw Error("Choose a specific section, township/range or county.");
- if(scope.kind==="townships"&&["T21S R25E","T21S R26E"].includes(scope.key))
-   throw Error("Township geometry is awaiting join verification.");
  const rows=[],areas=new Set(),seen=new Set();
  const counts={indexed:0,outsideCounty:0,otherFormation:0,mixed:0,matched:0};
  for(const w of index.wells){
-   if(w[field]!==scope.key||seen.has(w.api))continue;
+   if((typeof NMProductionGrid==="undefined"?w[field]:NMProductionGrid.canonical(w[field]))!==scope.key||seen.has(w.api))continue;
    seen.add(w.api);counts.indexed++;
    if(scope.county&&scope.county!==w.county){counts.outsideCounty++;continue;}
    if(byMulti){
@@ -162,7 +160,8 @@ function run({request,axis,group,needed},packets){
      else if(!Array.isArray(rec)||!Array.isArray(rec[3])||rec[3].length!==12||!Number.isSafeInteger(rec[2])||rec[2]<2)bad="shape";
      else if(!validName(rec[0])||!validName(rec[1]))bad="identity";
      else if(request.scope.formation.startsWith("interval:")&&!global.NMIntervals.matches(request.scope.formation,w.api,rec[0]))bad="interval";
-     else if(request.scope.formation.startsWith("multi:")){const _ps=request.scope.formation.slice(6).split("|").filter(Boolean);const _hasGrp=_ps.some(p=>!p.startsWith("interval:")&&w.formations?.includes(p));if(!_hasGrp&&!_ps.some(p=>p.startsWith("interval:")&&global.NMIntervals?.matches(p,w.api,rec[0])))bad="interval";}
+     else if(request.scope.formation.startsWith("multi:")&&!request.scope.formation.slice(6).split("|").some(p=>
+       p.startsWith("interval:")?global.NMIntervals?.matches(p,w.api,rec[0]):w.formations?.includes(p)))bad="interval";
      else{
        const bin=rec[3][x.m];
        if(!Array.isArray(bin))bad=typeof bin==="string"&&Object.hasOwn(reason,bin)?bin:"shape";

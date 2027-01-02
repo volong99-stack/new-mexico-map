@@ -1,6 +1,8 @@
 # New Mexico Map
 
-Download the full repository, extract it, and open [index.html](index.html) in Chrome. Keep the data folders beside the page. Internet access supplies Esri basemaps and external record links. All screening and data exploration use the packaged public files.
+Extract the full repository and keep the data folders beside the page. On Windows, open **Open New Mexico Map.pyw** on a writable physical C: drive for automatic [source checks](mapfresh/README.md). Opening [index.html](index.html) directly also works offline. Without the native checker a local page can compare public MLRS IDs online but cannot verify or replace the complete edition.
+
+The holding screen uses the packaged New Mexico files. For national BLM oil and gas leases, agreements and participating areas, turn on the relevant category and zoom in outside New Mexico or search by full serial. Live polygons and records are separate from the New Mexico screen. Name searches use packaged data. A record without a verified polygon has no map position. Check active and historical land separately in its Serial Register Page.
 
 ## December 31, 2026 · Partial statewide coverage
 

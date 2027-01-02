@@ -203,6 +203,12 @@ function mount(api){
    let idx=caseIndices.get(fc);
    if(!idx){idx=index(fc,slot==="agreements"?.1:.05);caseIndices.set(fc,idx);}
    const matched=new Set(idx.find(lon,lat));
+   const live=window.NMNationalCases?.data(slot);
+   if(live?.features.length){
+    let extra=caseIndices.get(live);
+    if(!extra){extra=index(live,slot==="agreements"?.1:.05);caseIndices.set(live,extra);}
+    for(const f of extra.find(lon,lat))matched.add(f);
+   }
    // Include a narrow feature whose painted outline contains the click pixel.
    for(const h of hits)if(h.kind===slot&&h.feature)matched.add(h.feature);
    for(const feature of matched){
@@ -362,11 +368,16 @@ function mount(api){
  function caseRecord(box,kind,p){
   const acres=p.acres!=null?fmtN(p.acres,2):null;
   if(kind==="stateLease"){rows(box,[["Lease number",p.id],["Lessee (OGRID name)",opNote(p.lessee,p.lesseeRecorded)],["OGRID",p.ogrid],["Acreage",acres],["Status",p.status],["Effective date",p.eff]]);
-   el("div","mcp-note","Source: "+(window.NM_STATE_LEASES?.provenance?.source||"NM State Land Office")+". No expiration date is supplied, and no web link to the SLO record is available here.",box);return;}
+   el("div","mcp-note","Source: "+(window.NM_STATE_LEASES?.provenance?.source||"NM State Land Office")+". No expiration date is supplied, and no web link to the SLO record is available here.",box);
+   if(window.NMSourceFlag)NMSourceFlag.show(box,"state_leases",p);return;}
   const nr=(p.nr||"").trim();
+  if(p.source==="BLM MLRS national service")
+   el("div","mcp-note",p.location+". Check active and historical land separately in the SRP. Outside the NM holding screen.",box);
   el("div","mcp-note","Source: BLM MLRS · "+(api.caseLabels?.[kind]||"case record"),box);
+  if(window.NMSourceFlag)NMSourceFlag.show(box,"mlrs_"+kind,p);
   rows(box,[["Serial (CSE_NR)",nr],["Name",p.name],["Lessee","not in the bundled MLRS extract"],["Product",p.prod],["Commodity",p.cmmdty],["Case type",p.type],["Disposition / status",p.disp],["Effective",p.eff],[/^(2999|3999)/.test(p.exp) ? "MLRS placeholder" : "MLRS end date",p.exp],["Recorded acres",acres],["Formation",p.frmtn],["Producing",p.prdcng]]);
   el("div","mcp-note",srpMapped(nr)?"Open BLM SRP opens the Serial Register Page for "+nr+" directly. If BLM shows its system notice, accept it once and the page follows.":"No BLM SRP route is mapped for this serial.",box);
+  if(p.source==="BLM MLRS national service")return;
   const screen=window.NMNoCapableWell, verdict=screen?.state?.prep?.holding;
   const links=screen?.overlapsForSerial?.(nr)||[];
   let review=null;
@@ -422,6 +433,7 @@ function mount(api){
   const id=apiOf(p);
   if(panel.dataset.view==="map2d")api.wellActions?.(box,p);
   el("div","mcp-note","Source: New Mexico OCD well inventory",box);
+  if(window.NMSourceFlag)NMSourceFlag.show(box,"wells",p);
   const table=rows(box,[["API",p[2]],["Well name",p[3]],["Operator",opNote(p[6],opRecorded(p))],["OCD status",p[5]],["Type",p[4]],["County",p[7]],
     ...window.NMBottomHoleFacilities.wellRows(p),["Spud date",p[9]||p[10]],["Measured depth (ft)",p[11]],["True vertical depth (ft)",p[12]]]);
   api.appendPermitDate?.(table,p);
@@ -465,6 +477,7 @@ function mount(api){
    out.ownerLoaded=!!ownData;out.owners=ownersAt(lon,lat)||[];
   }
   const cases=onMap?activeCases(lon,lat,hits):[];
+  if(onMap)out.liveRevision=window.NMNationalCases?.revision();
   out.leases=cases.filter(x=>x.slot==="leases");out.agreements=cases.filter(x=>x.slot==="agreements");
   out.cases=cases.filter(x=>x.slot!=="leases"&&x.slot!=="agreements");
   // Off the 2D map these are geographic records, independent of Leaflet layers.
@@ -555,6 +568,15 @@ function mount(api){
   if(!d.api10&&!d.point){d.tops=null;d.topsError=null;}
   d.showOwner=onMap?Object.values(catOn).some(Boolean):!!d.owners.length;
   if(onMap){
+   // A viewport request may complete after the click. Keep the original
+   // regional and state hits and resolve new polygons at the original pin.
+   if(raw.liveRevision!==window.NMNationalCases?.revision()&&Number.isFinite(raw.lon)&&Number.isFinite(raw.lat)){
+    const live=x=>x.feature?.properties?.source==="BLM MLRS national service";
+    const added=activeCases(raw.lon,raw.lat,[]).filter(live);
+    d.leases=d.leases.filter(x=>!live(x)).concat(added.filter(x=>x.slot==="leases"));
+    d.agreements=d.agreements.filter(x=>!live(x)).concat(added.filter(x=>x.slot==="agreements"));
+    d.cases=d.cases.filter(x=>!live(x)).concat(added.filter(x=>x.slot==="participating"));
+   }
    d.owners=d.owners.filter(o=>catOn[o.category]!==false);
    const on=x=>x.kind==="state"?!!$("lyStateLeases")?.checked:api.caseOn(x.slot,x.feature.properties);
    d.leases=d.leases.filter(on);d.agreements=d.agreements.filter(on);d.cases=d.cases.filter(on);
@@ -603,10 +625,14 @@ function mount(api){
    for(const h of d.facilities){
     const f=h.feature.properties;
     const row=recordRow(F,f.name||f.id,[f.type,f.status],null,box=>{
+     const outside=f.county==="CHECK"&&window.NM_COUNTIES?.features?.length&&
+      !cntIdx.find(f.longitude,f.latitude).length;
      rows(box,[["Facility ID",f.id],["Name",f.name],["Type",f.type],["Status",f.status],
       ["Operator (OGRID name)",opNote(f.ogrid_name,f.ogrid_name_recorded)||"Not recorded"],["District",f.district||f.district_code],
       ["County",f.county],["ULSTR",f.ulstr||"Not recorded"],["Latitude",f.latitude],["Longitude",f.longitude],
+      ["County check",outside?"OCD coordinates fall outside all mapped New Mexico counties. Verify the location with OCD before assigning a county.":null],
       ["Coordinate note",f.coordinateNote]]);
+     if(window.NMSourceFlag)NMSourceFlag.show(box,"facilities",f);
     });
     if(!refreshing&&h===d.facilities[0])row.restore();
    }
@@ -668,14 +694,15 @@ function mount(api){
   else for(const o of d.owners){const r=el("div",null,null,O);r.dataset.state="owner";r.dataset.category=o.category;const sw=el("span","sw",null,r);sw.style.background=CAT_COLOR[o.category]||"#777";
    el("span",null,o.category+" · "+o.ADMIN_AGENCY_CODE+(o.ADMIN_UNIT_NAME?" · "+o.ADMIN_UNIT_NAME:""),r);}
   if(d.ownerLoaded&&d.owners.length>1)el("div","mcp-note","More than one agency polygon covers this point after simplification (boundary).",O);
-  if(d.owners.length)el("div","mcp-note","Source: BLM Surface Management Agency (SMA)",O);
+  if(d.owners.length){el("div","mcp-note","Source: BLM Surface Management Agency (SMA)",O);
+   if(window.NMSourceFlag)NMSourceFlag.show(O,"surface_ownership");}
   }
   // 4 Leases (numbers + lessee)
   if(d.recordsError)none(section("Leases and agreements","records"),"Records could not load: "+d.recordsError);
   if(d.onMap?api.caseOn?.("leases")||$("lyStateLeases")?.checked:d.leases.length){
   const LS=section("Leases ("+d.leases.length+")","leases");
   if(d.onMap&&$("lyStateLeases")?.checked&&d.sloError)none(LS,"State lease data could not load: "+d.sloError);
-  else if(!d.leases.length)none(LS,"No enabled lease covers this point.");
+  else if(!d.leases.length)none(LS,window.NMNationalCases?.message("leases")||"No enabled lease covers this point.");
   for(const x of d.leases){
    const kind=x.kind==="state"?"stateLease":"leases";
    const b=recordRow(LS,(x.kind==="state"?"State lease (SLO) ":"BLM lease ")+x.nr,[
@@ -683,18 +710,18 @@ function mount(api){
     [x.disp,x.acres!=null?fmtN(x.acres,2)+" acres":null,x.prod].filter(Boolean).join(" · ")],()=>d.onMap&&api.openCase?.(kind,x.feature),box=>caseRecord(box,kind,x.feature.properties));
    if(kind==="leases")srpLink(b,x.nr);
    b.dataset.lease=x.nr;b.dataset.leaseKind=x.kind;
-   if(AF){const holder=el("div",null,null,LS);AF.summaryFor("lease",x.id,owner).then(sm=>{holder.replaceChildren();dcaBlock(holder,sm,()=>AF.selectLease(x.id,owner),"lease");}).catch(()=>{});}
+   if(AF&&x.feature?.properties?.source!=="BLM MLRS national service"){const holder=el("div",null,null,LS);AF.summaryFor("lease",x.id,owner).then(sm=>{holder.replaceChildren();dcaBlock(holder,sm,()=>AF.selectLease(x.id,owner),"lease");}).catch(()=>{});}
   }
   }
   // 5 Agreements (numbers + name)
   if(d.onMap?api.caseOn?.("agreements"):d.agreements.length){
   const AG=section("Agreements ("+d.agreements.length+")","agreements");
-  if(!d.agreements.length)none(AG,"No enabled agreement covers this point.");
+  if(!d.agreements.length)none(AG,window.NMNationalCases?.message("agreements")||"No enabled agreement covers this point.");
   for(const x of d.agreements){
    const b=recordRow(AG,"Agreement "+x.nr+(x.name?" — "+x.name:""),[[x.disp,x.prod,x.acres!=null?fmtN(x.acres,2)+" acres":null].filter(Boolean).join(" · ")],()=>d.onMap&&api.openCase?.("agreements",x.feature),box=>caseRecord(box,"agreements",x.feature.properties));
    srpLink(b,x.nr);
    b.dataset.agreement=x.nr;
-   if(AF){const holder=el("div",null,null,AG);AF.summaryFor("agreement",x.id,owner).then(sm=>{holder.replaceChildren();dcaBlock(holder,sm,()=>AF.selectAgreement(x.id,owner),"agreement");}).catch(()=>{});}
+   if(AF&&x.feature?.properties?.source!=="BLM MLRS national service"){const holder=el("div",null,null,AG);AF.summaryFor("agreement",x.id,owner).then(sm=>{holder.replaceChildren();dcaBlock(holder,sm,()=>AF.selectAgreement(x.id,owner),"agreement");}).catch(()=>{});}
   }
   }
   if(d.cases.length){
@@ -736,6 +763,7 @@ function mount(api){
      if(!record){el("div","mcp-note",[title,...preview].filter(Boolean).join(" · "),X);continue;}
      const r=recordRow(X,title,preview,h.open,box=>{
       el("div","mcp-note","Source: "+h.source,box);
+      if(window.NMSourceFlag)NMSourceFlag.show(box,h.sourceId||h.kind,record);
       const fields=Object.entries(record).filter(([,v])=>v!=null&&v!=="");
       rows(box,fields.map(([k,v])=>[k.replace(/_/g," "),typeof v==="object"?JSON.stringify(v):String(v)]));
      });

@@ -81,6 +81,23 @@ function mount(api){
  const sources=new Map([...api.slots.map(([slot,label])=>[slot,{slot,label,load:()=>api.loadCases(slot)}]),
   ["stateLease",{slot:"stateLease",label:"State lease",load:api.loadStateLeases}]]);
  const byKey=new Map(); // every indexed record; the key of a collapsed duplicate leads to the record kept
+ const national=window.NMNationalCases;
+ // Exact searches and saved IDs only. A viewport never becomes a statewide
+ // name index, and live records never enter the packaged holding engine.
+ async function lookup(src,nr){
+  if(!national?.supports(src.slot)||!national.serial(nr)||!layerOn(src.slot)||
+     !src.entries||byKey.has(keyOf(src.slot,nr,1)))return;
+  const found=await national.lookup(src.slot,nr);
+  if(!layerOn(src.slot)||byKey.has(keyOf(src.slot,nr,1)))return;
+  found.forEach((feature,i)=>{
+   const p=feature.properties,n=i+1,key=keyOf(src.slot,nr,n);
+   const entry={slot:src.slot,label:src.label,nr,n,key,feature,name:p.name,recorded:"",
+    polygon:hasPolygon(feature),disp:p.disp,acres:p.acres,qNr:norm(nr),qName:"",
+    rec:n,of:found.length,live:true};
+   byKey.set(key,entry);
+   src.entries.push(entry);
+  });
+ }
  let showOnly=false,selLayer=null; // "Show only my list": selection-only map display for this pick list
  let limited=false;               // true while that display is in effect, even with every picked category off
  let rendering=false;              // true while renderSelection itself adds and removes layers
@@ -175,6 +192,7 @@ function mount(api){
  function recordButton(e,parent,withPanel=false){
   const b=el("button","res",null,parent);b.type="button";
   el("b",null,e.label+" · "+(e.nr||"no serial number"),b);
+  if(e.live)el("span","muted","National MLRS · "+e.feature.properties.location,b);
   el("span","muted",e.name?(e.slot==="stateLease"?"Lessee: ":"")+opNote(e.name,e.recorded):"No name on file",b);
   el("span","muted",[e.disp||"No disposition on file",e.acres==null?"Acres not on file":acresText(e.acres),
    e.of>1?"record "+e.rec+" of "+e.of+" with this serial":null].filter(Boolean).join(" · "),b);
@@ -370,22 +388,31 @@ function mount(api){
   const rows=[...picked].map(([key,id])=>{
    const e=byKey.get(key);
    return {"Category":sources.get(id.slot).label,"Serial":id.nr,"Name / Lessee (consolidated)":e?.name,"Name (recorded)":e?.recorded||e?.name,
-    "Disposition / Status":e?.disp,"Acres":e?.acres};
+    "Disposition / Status":e?.disp,"Acres":e?.acres,
+    ...(e?.live?{"Source":e.feature.properties.source,"Location":e.feature.properties.location,"State":e.feature.properties.state}:{})};
   });
   if(rows.length)api.download(rows,"new-mexico-my-leases-agreements.csv");
  };
  async function resolve(srcs){
-  for(const src of srcs){src.error=false;renderList();try{await ensure(src);}catch{}renderList();}
+  for(const src of srcs){
+   src.error=false;renderList();
+   try{
+    await ensure(src);
+    for(const id of picked.values())if(id.slot===src.slot&&!byKey.has(keyOf(id.slot,id.nr,id.n)))
+      await lookup(src,id.nr);
+   }catch{src.error=true;}
+   renderList();
+  }
  }
 
  // ---------- search ----------
- let timer=null,run=0,shown=PAGE,currentHits=[],searchLoading=false;
+ let timer=null,run=0,shown=PAGE,currentHits=[],searchLoading=false,coverage="";
  function renderResults(q,loading){
   const exact=[],other=[],scroll=results.scrollTop;
   const searched=[...sources.values()].filter(s=>layerOn(s.slot)),off=[...sources.values()].filter(s=>!layerOn(s.slot)).map(s=>s.label);
   for(const src of searched)for(const e of src.entries||[]){
    if(e.qNr===q)exact.push(e);
-   else if(e.qNr.includes(q)||e.qName.includes(q))other.push(e);
+   else if(!e.live&&(e.qNr.includes(q)||e.qName.includes(q)))other.push(e);
   }
   const hits=exact.concat(other),failed=searched.filter(s=>s.error).map(s=>s.label);
   currentHits=hits;searchLoading=!!loading;
@@ -402,10 +429,11 @@ function mount(api){
   status.textContent=[loading?"Loading "+loading+" records…":null,
    hits.length?"Showing "+fmtN(Math.min(shown,hits.length))+" of "+fmtN(hits.length)+" matches":loading||!searched.length?null:"No matches",
    failed.length?"Could not load: "+failed.join(", ")+". Edit the search to retry":null,
-   off.length?"Not searched (layer off): "+off.join(", "):null].filter(Boolean).join(" · ");
+   coverage,off.length?"Not searched (layer off): "+off.join(", "):null].filter(Boolean).join(" · ");
  }
  async function search(){
   const mine=++run,q=norm(input.value);shown=PAGE;results.scrollTop=0;
+  coverage="";
   if(q.length<MIN_CHARS){results.replaceChildren();currentHits=[];searchLoading=false;paintAddAll();status.textContent=q?"Type at least "+MIN_CHARS+" characters.":"";return;}
   // One file at a time, so matches from loaded categories appear while larger files are read.
   for(const src of sources.values()){
@@ -413,6 +441,17 @@ function mount(api){
    renderResults(q,src.label.toLowerCase());
    try{await ensure(src);}catch{}
    if(mine!==run)return;
+  }
+  const nr=q.toUpperCase();
+  const enabled=[...sources.values()].filter(src=>layerOn(src.slot)&&national?.supports(src.slot));
+  if(enabled.length&&national.serial(nr)&&!enabled.some(src=>byKey.has(keyOf(src.slot,nr,1)))){
+   renderResults(q,"national MLRS");
+   const checks=await Promise.allSettled(enabled.map(src=>lookup(src,nr)));
+   if(mine!==run)return;
+   if(checks.some(r=>r.status==="rejected"))
+    coverage="National coverage unavailable for one or more layers. Retry online.";
+   else if(!enabled.some(src=>byKey.has(keyOf(src.slot,nr,1))))
+    coverage="No matching record in the enabled national MLRS products. Other coverage is unverified.";
   }
   renderResults(q,null);
   renderList(); // a saved record whose file failed earlier may have loaded now
@@ -425,13 +464,15 @@ function mount(api){
   // Invalidate all old hit buttons immediately, including while a file is loading.
   currentHits=[];results.replaceChildren();status.textContent="";paintAddAll();
   queueSearch();paintOutline();renderList();
+  const unresolved=new Set([...picked].filter(([key,id])=>!byKey.has(key)&&layerOn(id.slot)).map(([,id])=>sources.get(id.slot)));
+  if(unresolved.size)resolve(unresolved);
  }
  clear.onclick=()=>{input.value="";clear.hidden=true;clearTimeout(timer);search();input.focus();};
 
  renderList();
  const needed=new Set([...picked.values()].map(x=>x.slot));
  if(needed.size)resolve([...needed].map(s=>sources.get(s)));
- return {clearHighlight,refreshSearch,selectInBounds,status:()=>({picked:[...picked.keys()],highlighted:!!outline,
+ return {clearHighlight,refreshSearch,selectInBounds,syncLive:reassertSuppression,status:()=>({picked:[...picked.keys()],highlighted:!!outline,
   loaded:Object.fromEntries([...sources.values()].map(s=>[s.slot,s.entries?s.entries.length:null]))})};
 }
 window.NMLeasePick={mount};

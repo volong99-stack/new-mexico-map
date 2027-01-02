@@ -659,11 +659,10 @@
     };
     const show=(label,v,parent=box)=>{if(v!==""&&v!=null)make("div",label+" · "+v,"mw-line",parent);};
     show("Operator",r.operator);
-    show("Status",store.shownStatus(p)+(p.official && !p.official.current ? " (last known; the well is not in the loaded NMOCD data)" : ""));
-    if (p.official) show("Status entered",r.status);
+    show("Status",store.shownStatus(p));
     show("APD",r.apd||"Not entered");show("API",r.api||"Not assigned");
     if (r.autoMatch && r.autoMatch.api===r.api)
-      show("API source","Auto-matched to NMOCD by "+(window.NMAutoOverlap?.label(r.autoMatch.by)||r.autoMatch.by)+", "+String(r.autoMatch.at).slice(0,10)+
+      show("API source","Auto-matched to NMOCD by "+r.autoMatch.by+", "+String(r.autoMatch.at).slice(0,10)+
         (r.autoMatch.previousApi?" (was "+r.autoMatch.previousApi+")":""));
     const official=r.api && window.NM_WELLS_POINTS?.find(q=>q[2].replace(/-/g,"")===r.api.replace(/\D/g,"").slice(0,10));
     if (official) show("NMOCD status now",official[5]||"Not recorded");
@@ -732,7 +731,6 @@
   async function save(old,value) {
     await ensureWellsPts();
     const next=store.commit(old,value);
-    if (next) window.NMAutoOverlap?.track(next.manual.api);
     close();NMClickPanelUI.hide();
     if (old) {
       const p=wellsByApi[old.id], marker=nmWellMarkers.get(p);

@@ -18,7 +18,6 @@
    Idle history corroborates prior production for shut-in wells. An Active label alone is insufficient.
    PAs are read from window.NM_PARTICIPATING (data/participating.js) when that file has features.
    Highlight uses its own overlay and does not turn other layers on.
-   Dec 29 rulings: a well is inside a case if its surface point OR recorded bottom hole is inside.
    Listed leases, CAs and PAs are Authorized only. Operator ranking uses OCD counts. Computed counts are informational.
    Dec 29 take-point ruling: "Surface hole location for vertical wells is ok, for
    horizontal wells, it can be misleading. Only the take points matters. Production comes from the take points."
@@ -32,8 +31,9 @@
      is not among them) is inside the case. No straight lines are drawn between bottom-hole records, so a
      lateral that passes through a case with no recorded bottom hole inside it does not hold that case.
      H/D wells with no usable bottom hole cannot pass the point test.
-   - No direction flag (blank, or the well is absent from bottom-holes.js): unchanged, surface point OR
-     primary recorded bottom hole when one exists; surface point only when none exists.
+   - An existing bottom-hole record determines direction. A blank flag permits surface or primary bottom.
+   - Without a bottom-hole record, roster H/D wells cannot earn surface credit. Other wells retain the
+     surface fallback. The separate matched spacing-unit test still applies.
    The bottom hole is the toe end of the well as the data records it, not a surveyed take point; true
    take points are not in the map data.
    Dec 29 ONRR association build: direct lease holding keeps the points-only test above
@@ -478,8 +478,8 @@
     standing: null
   };
 
-  // OCD well type is distinct from the mineral lease type. No injection volumes
-  // are available. I/S wells must not become inferred producers when removed.
+  // The idle inputs omit injection volumes. The separate FTP ledger is historical.
+  // I/S wells must not become inferred producers when removed.
   function idleKind(type) {
     switch (String(type || "").trim().toUpperCase()) {
       case "I": case "INJECTION": return "Injection well";
@@ -506,6 +506,9 @@
 
   function prepare(wells, idleSrc, bottomSrc) {
     var byApi = new Map();
+    var bottoms = indexBottoms(bottomSrc);
+    var formationWells = indexFormationWells(bottomSrc);
+    var rosterLaterals = new Set();
     var producing = [], shutin = [], active = [], ta = [];
     var idleWells = mapIdle(wells, idleSrc);
     var idleSet = new Set(Object.keys(idleWells).map(digits));
@@ -522,6 +525,11 @@
         operator: recordedOperator(w)
       };
       if (!isFinite(p.lng) || !isFinite(p.lat)) continue;
+      if (w[13] === "H" || w[13] === "D") rosterLaterals.add(p.api);
+      // The full formation index retains records even when they have no usable point.
+      if ((w[13] === "H" || w[13] === "D") && !bottoms.has(p.api) && !formationWells.has(p.api)) {
+        p.noSurfaceCredit = true;
+      }
       byApi.set(p.api, p);
       if (p.status === ACTIVE) {
         active.push(p);
@@ -543,14 +551,18 @@
         operator: pt.operator, last: rec.last || "", months: rec.months
       });
     });
-    var bottoms = indexBottoms(bottomSrc);
     function isLateral(b) { return !!b && (b.flag === "H" || b.flag === "D"); }
     function wellIndex(points) {
-      if (!bottoms.size) return buildIndex(points);
       var all = [];
       for (var k = 0; k < points.length; k++) {
         var p0 = points[k];
         var b = bottoms.get(p0.api);
+        // County take-point rule. A roster H/D well with no usable bottom point is
+        // not placed at the surface, including when the bottom file is empty.
+        // A formation-index record without a usable point stays eligible: the
+        // credit guard leaves noSurfaceCredit false, so holdPoints still receives
+        // it, and this index gives that record no surface credit.
+        if (!b && rosterLaterals.has(p0.api)) continue;
         if (isLateral(b)) {
           // Take-point ruling: H/D wells are placed by recorded bottom holes only, never by the surface hole.
           var pts = b.pts, prev = null;
@@ -577,12 +589,17 @@
       return buildIndex(all);
     }
     var geomStats = null;
-    if (bottoms.size) {
+    if (bottomSrc) {
       geomStats = { V: 0, H: 0, D: 0, blankWithBottom: 0, blankNoBottom: 0, notInBottomData: 0, otherFlag: 0,
         lateralNoBottom: 0, lateralMultiRecord: 0, multiRecordAll: 0, lateralSegments: 0, surfaceFallback: 0 };
       byApi.forEach(function (p) {
         var b = bottoms.get(p.api);
-        if (!b) { geomStats.notInBottomData++; geomStats.surfaceFallback++; return; }
+        if (!b) {
+          geomStats.notInBottomData++;
+          if (p.noSurfaceCredit) geomStats.lateralNoBottom++;
+          else geomStats.surfaceFallback++;
+          return;
+        }
         if (b.records > 1) geomStats.multiRecordAll++;
         if (b.flag === "V") geomStats.V++;
         else if (b.flag === "H" || b.flag === "D") {
@@ -600,7 +617,7 @@
       if (bottoms.has(wa)) bottomApis.add(wa);
     }
     return {
-      formationWells: indexFormationWells(bottomSrc),
+      formationWells: formationWells,
       makeIndex: wellIndex,
       byApi: byApi,
       wells: wells,
@@ -1214,7 +1231,11 @@
     prep.byApi.forEach(function (w) {
       if ((w.type === "Oil" || w.type === "Gas") && (w.status === TA || w.status === TA + " (expired)")) taPoints.push(w);
       var e = eligiblePools(acc.wells[w.api], w, poolName, (prep.idleWells || {})[w.api]);
-      if (e.prod.length || e.cap.length) { elig.set(w.api, e); holdPoints.push(w); }
+      if (e.prod.length || e.cap.length) {
+        // Keep eligible completions for matched spacing units, independently of the point test.
+        elig.set(w.api, e);
+        if (!w.noSurfaceCredit) holdPoints.push(w);
+      }
     });
     var holdIdx = prep.makeIndex(holdPoints), taReviewIdx = prep.makeIndex(taPoints);
     function reviewCapability(entry, geom, bbox) {
@@ -2102,8 +2123,8 @@
   function footerText(prep) {
     return "Idle-well basis: dataset last full month " + prep.lastFullMonth +
       ". Days idle are calendar days from the end of each well's last producing month to today. " +
-      (prep.bottomsReady ? "Location tests use the bottom-hole file’s direction flag. Vertical and unflagged wells use the surface or primary bottom hole. A well missing from that file uses its surface. " +
-        "For an H or D flag, only recorded bottom-hole points count in the location test. " +
+      (prep.bottomsReady ? "The point test uses the bottom-hole record’s direction flag. Vertical and unflagged records allow the surface or primary bottom hole. H or D records require a recorded bottom point. " +
+        "If the record is missing, a roster H or D flag rules out surface credit. Other wells can use the surface. " +
         "The bottom hole is the toe end of the well, not a surveyed take point; true take points are not in the map data. " +
         prep.bottomCount.toLocaleString("en-US") + " wells have a usable bottom hole" +
         (prep.geomStats ? "; " + prep.geomStats.lateralNoBottom.toLocaleString("en-US") + " H/D wells have no usable point for that test" : "") +
@@ -2760,7 +2781,8 @@
       if (/^(S|SP|SGF)$/.test(code)) return "State";
       return ({P:"Private",I:"Indian / Tribal","?":"Undetermined (boundary)","*":"Undetermined (overlap)"})[code] || "Undetermined";
     } : surfaceAt(sma);
-    var byLease = ((leaseTypes || root.NM_IDLE_LEASE_TYPE) || {}).byAPI || {};
+    var minerals = leaseTypes || root.NM_IDLE_LEASE_TYPE || {};
+    var byLease = minerals.byAPI || {}, unverified = minerals.unverifiedByAPI || {};
     var types = { F:"Federal", S:"State", P:"Private", I:"Indian", N:"Navajo", J:"Jicarilla", U:"Ute" };
     var idleWells = mapIdle(wells, idleSrc);
     var byApi = new Map();
@@ -2778,7 +2800,10 @@
       var lng = pt ? Number(pt[0]) : NaN;
       var lat = pt ? Number(pt[1]) : NaN;
       var surface = lookup(lng,lat,key), entry = byLease[key];
-      var mineral = (entry && entry[0] === rec.last && types[entry[1]]) || "Undetermined";
+      // Withhold only the disputed month and code. Retain the raw lookup for review.
+      var disputed = unverified[key];
+      var withheld = disputed && entry && disputed[0] === entry[0] && disputed[1] === entry[1];
+      var mineral = (!withheld && entry && entry[0] === rec.last && types[entry[1]]) || "Undetermined";
       rows.push({
         api: key, kind: rec.well_kind,
         surface: surface, mineral: mineral, jurisdiction: jurisdiction(surface,mineral),
@@ -2912,7 +2937,7 @@
     });
 
     list.textContent = "";
-    list.appendChild(el("div", {class:"nocap-idle-note"}, "Well kind comes from OCD. Injection and disposal wells are excluded because injection volumes are unavailable. Surface from BLM SMA. Minerals use OCD lease type in the last producing month. BAAJA §2211 flags wells for review. Permit eligibility requires separate verification."));
+    list.appendChild(el("div", {class:"nocap-idle-note"}, "Well kind comes from OCD. The idle screen excludes injection and disposal wells because its inputs omit injection volumes. The separate OCD FTP ledger contains historical injection volumes. Surface comes from BLM SMA. Minerals require one OCD lease code for the full last producing month. Outside Lea and Eddy, GO-TECH LandType must also agree. Missing or conflicting evidence shows as Undetermined. BAAJA §2211 flags wells for review. Permit eligibility requires separate verification."));
     var table = el("table", { class: "nocap-idle-table" });
     var displayed=filtered, initial=shown, searchPage=IDLE_PAGE, activeQuery="";
     var order=ncListOrder(filtered,function(r){return [r.api,r.kind,r.name,r.operator];},

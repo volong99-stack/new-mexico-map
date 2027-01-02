@@ -253,7 +253,7 @@ function mount(host,{title,phase,rows,area=false,historyRows=null,legacyRows=[],
  const menu=node(card,"div","hc-menu");
  const unit=node(menu,"select","hc-unit");unit.setAttribute("aria-label","Production units");
  if(!legacy)unit.add(new Option("Rate · "+base+"/day","day"));
- unit.add(new Option(legacy?"Reported sums · bbl":"Volume · "+base+"/month","month"));
+ unit.add(new Option(legacy?"Reported sums · "+base:"Volume · "+base+"/month","month"));
  unit.value=volumeOnly?"month":(["month","day"].includes(keep?.unit)?keep.unit:preferred==="cumulative"?"month":preferred);
  const cum=cumulativeSwitch(menu,available&&(keep?.cumulative??(preferred==="cumulative")),()=>{remember();draw();});
  cum.disabled=!available;cum.closest("label").title=available?"Running sum of the monthly volumes in this window. Switch off to return.":"No eligible monthly volume to sum.";
@@ -318,7 +318,7 @@ function mount(host,{title,phase,rows,area=false,historyRows=null,legacyRows=[],
      series("Arps fit","#93488a",r=>value(r.fixed,r.fixed?.fittedVolume),
        {borderDash:[5,3],pointRadius:1.1,borderWidth:2,order:0});
    }else{
-     series(legacy?"Oil reported sums":"Observed",color,r=>r.partial||binOf(r)?null:convert(r.volume,r),
+     series(legacy?(phase==="gas"?"Gas":"Oil")+" reported sums":"Observed",color,r=>r.partial||binOf(r)?null:convert(r.volume,r),
        {segment:{borderColor:c=>visible[c.p0DataIndex].identity===visible[c.p1DataIndex].identity?color:"transparent"}},true);
      if(!daily)series("Partial days","#9c6409",r=>r.partial?r.volume:null,{showLine:false,pointStyle:"triangle",pointRadius:3});
      series("Arps fit","#93488a",r=>r.holdout?null:convert(r.fittedVolume,r),{borderDash:[5,3],pointRadius:1.1,borderWidth:2});

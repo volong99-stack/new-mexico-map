@@ -1,0 +1,1 @@
+window.NM_WELL_REVISIONS={};

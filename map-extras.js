@@ -33,7 +33,25 @@ function mount(o){
  // Reuse overlapping labels on a pan. A feature (not a potentially
  // repeated section key) identifies each source row. Keep native markers,
  // pixel rounding, stacking and the original section-then-township order.
- let shown=new Map(),lastMode;
+ let shown=new Map(),lastMode,buckets;
+ function nearby(b){
+   const features=window.NM_SECTIONS?.features||[];
+   if(!buckets){
+     buckets=new Map();
+     features.forEach(({properties:p},i)=>{
+       const c=state.centroids[p.key];if(!c)return;
+       const k=Math.floor(c[0]*4)*2000+Math.floor(c[1]*4);
+       if(!buckets.has(k))buckets.set(k,[]);
+       buckets.get(k).push(i);
+     });
+   }
+   const list=[];
+   for(let y=Math.floor(b.getSouth()*4);y<=Math.floor(b.getNorth()*4);y++)
+    for(let x=Math.floor(b.getWest()*4);x<=Math.floor(b.getEast()*4);x++){
+      const ids=buckets.get(y*2000+x);if(ids)list.push(...ids);
+    }
+   return list.sort((a,b)=>a-b).map(i=>features[i]);
+ }
  function draw(){
   const z=map.getZoom(),grid=state.grid,full=z>=FULL_Z;
   const mode=grid+":"+(full?"full":z>=SEC_Z?"section":"township");
@@ -57,7 +75,7 @@ function mount(o){
    next.set(id,m);
   }
   if(grid==="sections"&&z>=SEC_Z){
-   for(const f of window.NM_SECTIONS?.features||[]){
+   for(const f of nearby(b)){
     const p=f.properties,c=state.centroids[p.key];if(!c||!b.contains(c))continue;
     put(f,c,p.key,full?p.twp+" Sec "+p.sec:String(p.sec),"section",full?" full":"",full?120:30);nS++;
    }
@@ -104,20 +122,30 @@ function mount(o){
   if(cats.length)out.push({id:"ownership",title:"Surface ownership (BLM SMA)"+(CP.basemapMode()?" · basemap":""),entries:CP.CATS.filter(c=>cats.includes(c[0])).map(c=>({label:c[1],color:c[2],kind:"box"}))});
   // production cells: same scale + ramp as styleGrid
   if(o.gridOn()){
-   if(state.gridRange){const lo=Math.log1p(state.gridRange[0]),hi=Math.log1p(state.gridRange[1]);
-    const B=root.NMMap2DBands,at=t=>fmtB(Math.expm1(lo+t*(hi-lo)));
-    const entries=B.on()?Array.from({length:B.COUNT},(_,i)=>({label:"≈ "+at(i/B.COUNT)+" – "+at((i+1)/B.COUNT)+(i===0?" (from min)":i===B.COUNT-1?" (to max)":""),color:o.ramp(B.center(i)),kind:"box"})):
-     [0,.25,.5,.75,1].map(t=>({label:"≈ "+at(t)+(t===0?" (min)":t===1?" (max)":""),color:o.ramp(t),kind:"box"}));
+   for(const [i,s] of (state.gridScales||[]).entries()){
+    const B=root.NMMap2DBands;
+    let entries=[];
+    if(s.range){
+     const lo=Math.log1p(s.range[0]),hi=Math.log1p(s.range[1]),at=t=>fmtB(Math.expm1(lo+t*(hi-lo)));
+     entries=B.on()?Array.from({length:B.COUNT},(_,j)=>({label:"≈ "+at(j/B.COUNT)+" – "+at((j+1)/B.COUNT),color:s.color(B.center(j)),kind:"box"})):
+      [0,.25,.5,.75,1].map(t=>({label:"≈ "+at(t)+(t===0?" (min)":t===1?" (max)":""),color:s.color(t),kind:"box"}));
+    }
     const breaks=entries.map(e=>e.label);
-    entries.push({label:"No supported value (unshaded)",color:"#e8e2d4",kind:"box"});
+    entries.push({label:"Reported zero",color:NMProductionGrid.zero,kind:"box"},
+      {label:"No reported value (clear)",color:NMProductionGrid.missing,kind:"box"});
     if(root.NMPlssOverlayUI?.status?.().polygons||$("lyFaces")?.checked&&o.nmIntegrated?.()?.surfaceLegend?.().length)entries.push({label:"No production shading in cells under a formation surface",color:"#fff",kind:"box"});
-    out.push({id:"production",title:"Production cells · "+($("metric").selectedOptions[0]?.textContent||"")+" · log scale",entries,breaks});}
+    const side=state.commodity==="both"?(i?"Right · ":"Left · "):"";
+    out.push({id:i?"production-gas":"production",title:"Production cells · "+side+s.title+(s.range?" · log scale":""),entries,breaks});
+   }
   }
   if(o.wellsOn()){
-   const S=root.NMSublayers;const entries=Object.entries(o.statusColors).filter(([s])=>!S||S.choice("status",s)).map(([s,c])=>({label:s,color:c,kind:"dot"}));
-   entries.push({label:"Black ring = injection / salt-water disposal",color:"#ffffff",kind:"dot",ring:true});
-    if($("lyBottomHole")?.checked)entries.push({label:"◇ Bottom hole + direction",color:o.symbols.lineColor,kind:"line"});
-   out.push({id:"wells",title:"OCD wells · status",entries});
+   const S=root.NMSublayers;
+   const entries=Object.keys(S.inventory.status).filter(s=>S.choice("status",s))
+     .map(s=>({label:s,color:o.statusColors[s]||"#b3541e",kind:"dot"}));
+   if(S.inventory.type.Injection||S.inventory.type["Salt Water Disposal"])
+    entries.push({label:"Black ring = injection / salt-water disposal",color:"#ffffff",kind:"dot",ring:true});
+    if($("lyBottomHole")?.checked)entries.push({label:"◇ Bottom hole (footage-stated) + direction",color:o.symbols.lineColor,kind:"line"});
+   if(entries.length)out.push({id:"wells",title:"OCD wells · status",entries});
   }
    if(state.layers.facilities&&map.hasLayer(state.layers.facilities))
     out.push({id:"facilities",title:"Facilities",entries:[{label:"OCD facility",color:o.symbols.facilityColor,kind:"dot"}]});
@@ -160,6 +188,7 @@ function mount(o){
  map.on("layeradd layerremove baselayerchange",later);
  root.NMClickPanelUI?.onOwnership?.(later);
  root.NMSublayers?.watch?.(later);
+ root.addEventListener("nm-ocd-inventory",renderLegend);
  for(const id of ["metric","formation","fCounty","lyFaces","lyProduction","lyCounty"])$(id)?.addEventListener("change",later);
  document.querySelectorAll('input[name="grid"]').forEach(r=>r.addEventListener("change",later));
  new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:["class"]});

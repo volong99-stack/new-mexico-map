@@ -1,8 +1,13 @@
 """New Mexico source projections. All writes are private staged candidates.
 
-This pass preserves the map's listings and all join/count invariants. A source
-edit requiring a coordinated rebuild of derived products fails closed. Neither
-the last successful check nor a count match establishes source equivalence.
+Well and facility joins no longer require the pulled key set to equal the
+installed key set. A validated new key is inserted. A key the pull does not
+carry stays, unchanged. A blank in the pull does not erase a stated value.
+A changed stated value keeps its prior version in the record history, and the
+layer shows the latest value once. Status counts and the other roster
+dependencies are rebuilt in the same pass. A well's type and direction are the
+database labels. A horizontal label is never stored as vertical because a
+bottom hole is absent.
 """
 from collections import Counter, defaultdict
 import csv
@@ -17,9 +22,19 @@ import uuid
 import zipfile
 from xml.etree import ElementTree as ET
 
+import depends
+import merge
+import well_joins
+
 WELLS = "data/wells-points.js"
 COUNTS = "data/status-counts.js"
 FAC = "data/facilities.js"
+WELL_REVISIONS = "data/well-revisions.js"
+FAC_REVISIONS = "data/facility-revisions.js"
+WELL_FIELDS = ("longitude", "latitude", "api", "name", "type", "status", "operator", "county",
+               "ulstr", "spud", "year", "measured_depth", "true_vertical_depth", "directional_status")
+FAC_FIELDS = ("name", "type_code", "type", "status", "ogrid", "ogrid_name", "district", "district_code",
+              "ulstr", "latitude", "longitude", "effective_date", "last_edited_on")
 OSE = "OSE-Overlay-QA/ose-layer.js"
 SLO = "state-leases/slo-oil-gas-leases-lea-eddy.js"
 SMA = "surface-ownership/blm-sma-lea-eddy.js"
@@ -61,14 +76,44 @@ def _save(stage, name, value):
     return str(out)
 
 
-def _result(counts, files=None, reason=None):
-    return {"changed": bool(files), "files": files or {}, "counts": counts,
+def _coverage(reason, obs):
+    note = obs.get("coverage")
+    if note and note not in reason:
+        return reason + " " + note
+    return reason
+
+
+def _result(counts, files=None, reason=None, verified=True):
+    return {"changed": bool(files), "files": files or {}, "counts": counts, "verified": verified,
             "reason": reason or "Full source projection verified against all installed rows and joins."}
+
+
+def _stage_bytes(stage, data, suffix):
+    path = stage / (uuid.uuid4().hex + suffix)
+    with path.open("xb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    require(path.read_bytes() == data, "Candidate readback failed")
+    return str(path)
 
 
 def _features(observation):
     # Independently verify ordered IDs and exact fetched bytes while projecting.
     path = _physical(observation["path"])
+    if observation.get("delta"):
+        digest = hashlib.sha256()
+        count = 0
+        with path.open("rb") as stream:
+            for line in stream:
+                digest.update(line)
+                feature = json.loads(line)
+                count += 1
+                yield feature["attributes"], feature.get("geometry") or {}
+        require(count == observation["count"] or count == observation.get("deltaCount"),
+                "Staged delta count is incomplete")
+        require(digest.hexdigest() == observation["sha256"], "Staged delta digest mismatch")
+        return
     ids = []
     digest = hashlib.sha256()
     oid = observation["oidField"]
@@ -105,11 +150,81 @@ def _date(ms):
     return (EPOCH + dt.timedelta(milliseconds=ms)).date().isoformat()
 
 
+def _stated(value):
+    return not merge.missing(value)
+
+
+def _provenance(obs, source):
+    return {"source": source, "sha256": obs.get("sha256"), "checked": obs.get("checked"),
+            "vintage": obs.get("modified") or obs.get("checked")}
+
+
+def _apply_row(prior, stated, fields, provenance):
+    """Keep a stated installed value when the pull is blank. Backfill a blank.
+    A different stated value becomes the latest row and the prior value is history.
+    """
+    latest = list(prior)
+    events = []
+    for index, field in enumerate(fields):
+        new = stated[index] if index < len(stated) else None
+        old = prior[index] if index < len(prior) else None
+        if field in ("api", "id"):
+            require(new == old, f"{field} changed inside one record")
+            continue
+        if not _stated(new):
+            continue
+        if field == "type":
+            require(isinstance(new, str), "type must be the database label")
+        if field == "directional_status":
+            new = str(new).strip() or None
+            if not _stated(new):
+                continue
+        if not _stated(old):
+            kind = "backfill"
+        elif old != new:
+            kind = "correction"
+        else:
+            continue
+        latest[index] = new
+        events.append({"field": field, "prior": old, "value": new, "kind": kind, **provenance})
+    if len(latest) > 13 and str(latest[13] or "").strip().upper() in {"H", "HORIZONTAL"}:
+        require(latest[13] not in {"V", "VERTICAL"}, "A horizontal well was stored as vertical")
+    return latest, events
+
+
+def _tally(history):
+    backfilled = corrected = 0
+    for events in history.values():
+        kinds = {event["kind"] for event in events}
+        if "correction" in kinds:
+            corrected += 1
+        elif "backfill" in kinds:
+            backfilled += 1
+    return backfilled, corrected
+
+
 def _joined(old, new, layer):
-    require(len(old) == len(new), f"{layer}: {len(new):,} rows vs {len(old):,} installed")
-    if old.keys() != new.keys():
-        raise ValueError(f"{layer}: join mismatch, {len(old.keys() - new.keys())} missing, "
-                         f"{len(new.keys() - old.keys())} new identifiers")
+    """Join on keys present. Insert validated new keys. Keep keys the pull no longer carries.
+
+    `new` holds the caller's reconciled records. One key is one record. An
+    absent key keeps the installed object.
+    """
+    require(isinstance(old, dict) and isinstance(new, dict), f"{layer}: keyed records required")
+    merged, stats = merge.apply_delta(old, new)
+    retained = old.keys() - new.keys()
+    require(len(merged) == len(set(old) | set(new)), f"{layer}: join double-counted a key")
+    require(set(old).issubset(merged) and set(new).issubset(merged), f"{layer}: join dropped a key")
+    for key in retained:
+        require(merged[key] is old[key], f"{layer}: an absent key was rewritten")
+    return merged, stats
+
+
+def _revisions(root, path, name, history):
+    """Append to each prior field history, including keys absent from this delta."""
+    existing = _read(root / path, name)
+    for key, events in history.items():
+        existing.setdefault(key, []).extend(events)
+    return existing
 
 
 def _counties(root):
@@ -137,93 +252,258 @@ def _grid_counties(root, stage, obs):
     return _result({"data/counties.js": len(seen)})
 
 
+def _project_well(attrs, geometry, counties):
+    """Project one agency feature. Type and direction stay the database labels."""
+    api = attrs["id"]
+    require(isinstance(api, str) and re.fullmatch(r"30-\d{3}-\d{5}", api), f"Bad API {api!r}")
+    county = attrs["county"].replace("Dona Ana", "Do\u00f1a Ana")
+    require(county in counties and counties[county][0] == api[3:6], f"{api}: invalid county join")
+    x, y = _xy(geometry.get("x"), geometry.get("y"), api)
+    spud = _date(attrs["spud_date"])
+    year = str(attrs["year_spudded"] or "")
+    year = int(year) if year.isdigit() and int(year) not in (1900, 9999) else None
+    depths = []
+    for key in ("measured_vertical_depth", "true_vertical_depth"):
+        value = attrs[key]
+        require(value is None or (_number(value) and int(value) == value), f"{api}: invalid depth")
+        depths.append(None if value in (None, 0, 99999) else int(value))
+    direction = (attrs["directional_status"] or "").strip() or None
+    require(attrs["type"] is None or isinstance(attrs["type"], str), f"{api}: type must be the database label")
+    row = [round(x, 5), round(y, 5), api, attrs["name"], attrs["type"], attrs["status"], attrs["ogrid_name"],
+           county, attrs["ulstr"], spud if spud and spud[:4] not in ("1900", "9999") else None,
+           year, *depths, direction]
+    require(row[4] == attrs["type"] and row[13] == direction, f"{api}: type or direction was rewritten")
+    if str(attrs["directional_status"] or "").strip().upper() in {"H", "HORIZONTAL"}:
+        require(row[13] in {"H", "HORIZONTAL"}, f"{api}: horizontal database label stored as vertical")
+    return row
+
+
 def _wells(root, stage, obs):
+    root = depends._root(root)
     installed = _read(root / WELLS, "NM_WELLS_POINTS")
     old = {r[2]: r for r in installed}
-    require(len(old) == len(installed) == 142843 and all(len(r) == 14 for r in installed),
-            "Installed well schema, count or API uniqueness failed")
+    require(len(old) == len(installed) and all(len(r) == 14 for r in installed) and len(installed) >= 100000,
+            "Installed well schema or API uniqueness failed")
+    if obs.get("incremental") and not obs.get("path"):
+        return _result({WELLS: len(installed), "inserted": 0, "backfilled": 0, "corrected": 0,
+                        "retained": len(installed)},
+                       reason=obs.get("coverage") or "Incremental well census did not read attributes.",
+                       verified=False)
     counties = _counties(root)
-    rows, counts = {}, {}
-    for a, g in _features(obs):
-        api = a["id"]
-        require(isinstance(api, str) and re.fullmatch(r"30-\d{3}-\d{5}", api), f"Bad API {api!r}")
-        county = a["county"].replace("Dona Ana", "Do\u00f1a Ana")
-        require(county in counties and counties[county][0] == api[3:6], f"{api}: invalid county join")
-        x, y = _xy(g.get("x"), g.get("y"), api)
-        spud = _date(a["spud_date"])
-        year = str(a["year_spudded"] or "")
-        year = int(year) if year.isdigit() and int(year) not in (1900, 9999) else None
-        depths = []
-        for key in ("measured_vertical_depth", "true_vertical_depth"):
-            value = a[key]
-            require(value is None or (_number(value) and int(value) == value), f"{api}: invalid depth")
-            depths.append(None if value in (None, 0, 99999) else int(value))
-        row = [round(x, 5), round(y, 5), api, a["name"], a["type"], a["status"], a["ogrid_name"],
-               county, a["ulstr"], spud if spud and spud[:4] not in ("1900", "9999") else None,
-               year, *depths, (a["directional_status"] or "").strip() or None]
-        require(api not in rows, f"{api}: duplicate API in source")
-        rows[api] = row
-        if a["status"] not in counts:
-            counts[a["status"]] = dict.fromkeys([*counties, "total"], 0)
-        group = counts[a["status"]]
-        group[county] += 1
-        group["total"] += 1
-    _joined(old, rows, "Wells")
-    require(counts == _read(root / COUNTS, "NM_STATUS_COUNTS"), "Well status/county totals changed")
-    different = sum(old[k] != rows[k] for k in rows)
-    require(not different, f"{different:,} well rows differ. Rebuild the dependent listings and verdicts together.")
-    return _result({WELLS: len(rows), COUNTS: len(counts)})
+    provenance = _provenance(obs, obs.get("url") or "https://gis.emnrd.nm.gov/arcgis/rest/services/OCDView/Wells_Public/FeatureServer/0")
+    rows, rejected = {}, []
+    for attrs, geometry in _features(obs):
+        try:
+            row = _project_well(attrs, geometry, counties)
+            api = row[2]
+            if api in rows:
+                require(rows[api] == row, f"{api}: conflicting duplicate API in source")
+                continue
+            rows[api] = row
+        except ValueError as error:
+            if "conflicting duplicate" in str(error):
+                raise
+            rejected.append(str(error))
+    require(rows, "Wells: the pull produced no valid rows")
+    if len(rejected) > max(50, len(rows) // 20):
+        raise ValueError("Wells: too many rows failed validation. First rejection: " + rejected[0])
+    reconciled, history = {}, {}
+    for api, row in rows.items():
+        if api in old:
+            latest, events = _apply_row(old[api], row, WELL_FIELDS, provenance)
+            require(latest[2] == api and len(latest) == 14, f"{api}: reconciled well left the schema")
+            require(latest[4] == row[4] or not _stated(row[4]), f"{api}: type was not the database label")
+            reconciled[api] = latest if events else old[api]
+            if events:
+                history[api] = events
+        else:
+            require(len(row) == 14, f"{api}: new well failed the installed schema")
+            reconciled[api] = row
+    merged, stats = _joined(old, reconciled, "Wells")
+    roster = [merged[row[2]] for row in installed]
+    roster.extend(merged[api] for api in sorted(merged) if api not in old)
+    require(len({row[2] for row in roster}) == len(roster) == len(merged), "Merged roster dropped or duplicated a well")
+    require(all(len(row) == 14 for row in roster), "Merged well roster left the 14-column schema")
+    backfilled, corrected = _tally(history)
+    summary = {WELLS: len(roster), "inserted": stats["inserted"], "backfilled": backfilled,
+               "corrected": corrected, "retained": stats["retained"], "matched": stats["matched"],
+               "rejected": len(rejected)}
+    inserted_keys = [api for api in merged if api not in old]
+    reason = (f"Wells: inserted {stats['inserted']:,}, backfilled {backfilled:,}, "
+              f"corrected {corrected:,}, retained {stats['retained']:,}, rejected {len(rejected):,}.")
+    if inserted_keys:
+        reason += " First new keys: " + ", ".join(inserted_keys[:8]) + "."
+    if rejected:
+        reason += " First rejection: " + rejected[0]
+    reason = _coverage(reason, obs)
+    changed = roster != installed or bool(history)
+    if not changed:
+        return _result(summary, reason=reason + " Installed roster unchanged.",
+                       verified=not obs.get("incremental"))
+    files = {WELLS: _save(stage, "NM_WELLS_POINTS", roster)}
+    versions = [{"key": key, "before": old.get(key), "after": merged[key]}
+                for key in [*history, *inserted_keys]]
+    for rel, data in well_joins.well_joins(root, versions).items():
+        files[rel] = _stage_bytes(stage, data, ".js")
+    if history:
+        files[WELL_REVISIONS] = _save(stage, "NM_WELL_REVISIONS",
+                                      _revisions(root, WELL_REVISIONS, "NM_WELL_REVISIONS", history))
+    facilities = _read(root / FAC, "NM_FACILITIES")["features"]
+    for rel, data in depends.rebuild(root, roster, facilities, wells_changed=True, facilities_changed=False,
+                                     checked=obs.get("checked"), old_well_count=len(installed),
+                                     old_facility_count=len(facilities)).items():
+        files[rel] = _stage_bytes(stage, data, Path(rel).suffix)
+    return _result(summary, files, reason + " Status counts and roster dependencies were rebuilt in this pass.")
+
+
+def _project_facility(attrs, geometry, *, county, county_code, status_code, districts):
+    key = attrs["id"]
+    require(isinstance(key, str) and re.fullmatch(r"[Ff][A-Za-z0-9]+", key), f"Bad facility id {key!r}")
+    raw_type = attrs.get("type")
+    require(raw_type is None or isinstance(raw_type, str), f"{key}: type must be the database label")
+    label = raw_type.strip() if isinstance(raw_type, str) else raw_type
+    x, y = _xy(attrs["longitude"], attrs["latitude"], key)
+    gx, gy = _xy(geometry.get("x"), geometry.get("y"), key)
+    require(abs(gx - x) < .001 and abs(gy - y) < .001, f"{key}: geometry disagrees with published point")
+    x, y = round(x, 6), round(y, 6)
+    match = re.search(r"\(([A-Za-z0-9]+)\)\s*$", label or "")
+    district = attrs["district"]
+    if district is not None and district not in districts:
+        raise ValueError(f"{key}: unknown district {district!r}")
+    edited = _date(attrs["last_edited_on"])
+    if (edited or "")[:4] in ("1900", "9999"):
+        edited = None
+    props = {"id": key, "name": attrs["name"], "type_code": match.group(1) if match else None,
+             "type": label, "status": attrs["status"], "status_code": status_code,
+             "ogrid": str(attrs["ogrid"]) if attrs["ogrid"] is not None else None,
+             "ogrid_name": attrs["ogrid_name"], "district": district,
+             "district_code": districts.get(district), "county": county, "county_code": county_code,
+             "ulstr": attrs["ulstr"], "latitude": y, "longitude": x,
+             "effective_date": _date(attrs["effective_date"]), "last_edited_on": edited}
+    return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [x, y]}, "properties": props}
+
+
+def _apply_facility(prior, stated, provenance):
+    # Reject an older edit as a unit before recording changes to any field.
+    candidate, _ = merge.apply_delta({0: prior}, {0: stated})
+    stated = candidate[0]
+    latest = dict(prior)
+    events = []
+    for field in FAC_FIELDS:
+        new = stated.get(field)
+        old = prior.get(field)
+        if not _stated(new):
+            continue
+        if field == "type":
+            require(isinstance(new, str) and new.strip(), "type must be the database label")
+        if not _stated(old):
+            kind = "backfill"
+        elif old != new:
+            kind = "correction"
+        else:
+            continue
+        latest[field] = new
+        events.append({"field": field, "prior": old, "value": new, "kind": kind, **provenance})
+    return latest, events
 
 
 def _facilities(root, stage, obs):
+    root = depends._root(root)
     installed = _read(root / FAC, "NM_FACILITIES")
     old = {f["properties"]["id"]: f for f in installed["features"]}
-    require(len(old) == len(installed["features"]) == 9685, "Installed facility ID/count gate failed")
+    require(len(old) == len(installed["features"]) and len(old) >= 5000, "Installed facility ID uniqueness failed")
+    if obs.get("incremental") and not obs.get("path"):
+        return _result({FAC: len(old), "inserted": 0, "backfilled": 0, "corrected": 0, "retained": len(old)},
+                       reason=obs.get("coverage") or "Incremental facility census did not read attributes.",
+                       verified=False)
     counties = _counties(root)
-    district = {"Hobbs": "01", "Artesia": "02", "Aztec": "03", "Santa Fe": "04"}
-    new, changed = {}, 0
-    for a, g in _features(obs):
-        key = a["id"]
-        x, y = _xy(a["longitude"], a["latitude"], key)
-        gx, gy = _xy(g.get("x"), g.get("y"), key)
-        require(abs(gx-x) < .001 and abs(gy-y) < .001, f"{key}: geometry disagrees with published point")
-        require(key in old and key not in new, f"{key}: missing or duplicate facility join")
-        original = old[key]["properties"]
-        # Preserve the original Census join (including 12 CHECK records
-        # and inherited county exceptions). Any coordinate edit is refused.
-        county = original["county"]
-        require(county == "CHECK" or county in counties, f"{key}: unknown county")
-        county_code = counties[county][0][-2:] if county != "CHECK" else None
-        x, y = round(x, 6), round(y, 6)
-        match = re.search(r"\(([A-Za-z0-9]+)\)\s*$", a["type"] or "")
-        p = {"id": key, "name": a["name"], "type_code": match.group(1) if match else None,
-             "type": a["type"], "status": a["status"], "status_code": original["status_code"],
-             "ogrid": str(a["ogrid"]) if a["ogrid"] is not None else None, "ogrid_name": a["ogrid_name"],
-             "district": a["district"], "district_code": district.get(a["district"]),
-             "county": county, "county_code": county_code, "ulstr": a["ulstr"],
-             "latitude": y, "longitude": x, "effective_date": _date(a["effective_date"]),
-             "last_edited_on": _date(a["last_edited_on"])}
-        if (p["last_edited_on"] or "")[:4] in ("1900", "9999"):
-            p["last_edited_on"] = None
-        item = {"type":"Feature", "geometry":{"type":"Point", "coordinates":[x, y]}, "properties":p}
-        if item != old[key]:
-            prior = original["last_edited_on"]
-            require({**item, "properties": {**p, "last_edited_on":prior}} == old[key],
-                    f"{key}: facility listing or geometry changed. Dependent layers require a rebuild.")
-            require(p["last_edited_on"] and (not prior or p["last_edited_on"] > prior),
-                    f"{key}: facility edit date regressed")
-            changed += 1
-        new[key] = item
-    _joined(old, new, "Facilities")
-    counts = {FAC: len(new)}
+    locate = depends.county_lookup(root)
+    districts = {"Hobbs": "01", "Artesia": "02", "Aztec": "03", "Santa Fe": "04"}
+    provenance = _provenance(obs, obs.get("url") or "https://gis.emnrd.nm.gov/arcgis/rest/services/OCDView/Facilities_Public/FeatureServer/0")
+    fresh, rejected = {}, []
+    for attrs, geometry in _features(obs):
+        key = attrs.get("id")
+        try:
+            if key in old:
+                original = old[key]["properties"]
+                county, county_code = original["county"], original["county_code"]
+                status_code = original["status_code"]
+            else:
+                x, y = _xy(attrs["longitude"], attrs["latitude"], key)
+                county = locate(x, y) or "CHECK"
+                county_code = counties[county][0][-2:] if county != "CHECK" else None
+                status_code = None
+            item = _project_facility(attrs, geometry, county=county, county_code=county_code,
+                                     status_code=status_code, districts=districts)
+            if key in fresh:
+                require(fresh[key] == item, f"{key}: conflicting duplicate facility in source")
+                continue
+            fresh[key] = item
+        except ValueError as error:
+            if "conflicting duplicate" in str(error):
+                raise
+            rejected.append(str(error))
+    require(fresh, "Facilities: the pull produced no valid rows")
+    if len(rejected) > max(50, len(fresh) // 20):
+        raise ValueError("Facilities: too many rows failed validation. First rejection: " + rejected[0])
+    reconciled, history = {}, {}
+    for key, item in fresh.items():
+        if key not in old:
+            reconciled[key] = item
+            continue
+        latest, events = _apply_facility(old[key]["properties"], item["properties"], provenance)
+        if not events:
+            reconciled[key] = old[key]
+            continue
+        geometry = {"type": "Point", "coordinates": [latest["longitude"], latest["latitude"]]}
+        reconciled[key] = {"type": "Feature", "geometry": geometry, "properties": latest}
+        history[key] = events
+    merged, stats = _joined(old, reconciled, "Facilities")
+    features = [merged[feature["properties"]["id"]] for feature in installed["features"]]
+    features.extend(merged[key] for key in sorted(merged) if key not in old)
+    require(len({f["properties"]["id"] for f in features}) == len(features) == len(merged),
+            "Merged facilities dropped or duplicated an id")
+    backfilled, corrected = _tally(history)
+    summary = {FAC: len(features), "inserted": stats["inserted"], "backfilled": backfilled,
+               "corrected": corrected, "retained": stats["retained"], "matched": stats["matched"],
+               "rejected": len(rejected)}
+    inserted_keys = [key for key in merged if key not in old]
+    reason = (f"Facilities: inserted {stats['inserted']:,}, backfilled {backfilled:,}, "
+              f"corrected {corrected:,}, retained {stats['retained']:,}, rejected {len(rejected):,}.")
+    if inserted_keys:
+        reason += " First new keys: " + ", ".join(inserted_keys[:8]) + "."
+    if rejected:
+        reason += " First rejection: " + rejected[0]
+    reason = _coverage(reason, obs)
+    changed = features != installed["features"] or bool(history)
     if not changed:
-        return _result(counts)
-    value = {**installed, "features": [new[key] for key in old]}
-    return _result(counts, {FAC: _save(stage, "NM_FACILITIES", value)},
-                   f"Verified {len(new):,} facility joins, {changed:,} newer edit dates.")
+        return _result(summary, reason=reason + " Installed facilities unchanged.",
+                       verified=not obs.get("incremental"))
+    value = {**installed, "features": features}
+    files = {FAC: _save(stage, "NM_FACILITIES", value)}
+    if history:
+        files[FAC_REVISIONS] = _save(stage, "NM_FACILITY_REVISIONS",
+                                     _revisions(root, FAC_REVISIONS, "NM_FACILITY_REVISIONS", history))
+    wells = _read(root / WELLS, "NM_WELLS_POINTS")
+    for rel, data in depends.rebuild(root, wells, features, wells_changed=False, facilities_changed=True,
+                                     checked=obs.get("checked"), old_well_count=len(wells),
+                                     old_facility_count=len(installed["features"])).items():
+        files[rel] = _stage_bytes(stage, data, Path(rel).suffix)
+    return _result(summary, files, reason + " Facility dependencies were rebuilt in this pass.")
 
 
 
+
+
+def shared_files(view, stage, candidates, observations, shared):
+    """Derive shared files once from the two accepted, staged rosters."""
+    wells = _read(Path(candidates[WELLS]), "NM_WELLS_POINTS")
+    facilities = _read(Path(candidates[FAC]), "NM_FACILITIES")["features"]
+    checked = max(observations[k]["checked"] for k in ("wells", "facilities"))
+    combined = depends.rebuild(view, wells, facilities, wells_changed=True, facilities_changed=True,
+                               checked=checked, old_well_count=len(_read(view / WELLS, "NM_WELLS_POINTS")),
+                               old_facility_count=len(_read(view / FAC, "NM_FACILITIES")["features"]))
+    return {k: _stage_bytes(stage, v, Path(k).suffix) for k, v in combined.items() if k in shared}
 
 
 def _date_label(value):

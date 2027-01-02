@@ -119,7 +119,7 @@ function viewer(d,status,host,initialPhase,summary){
   {documented:true,sourceRef:filed.source.url+"#page="+(filed.source.page??1),stageCount:filed.stageCount}:null;
  const frac=filedEvidence??d.fracEvidence, documented=frac?.documented===true&&typeof frac.sourceRef==="string"&&frac.sourceRef.trim()!=="";
  mod.disabled=!documented;
- const fracLine=el(fmt,"small",documented?"Documented treatment"+(filed?.stageCount?": "+filed.stageCount+" stages.":"."):"Treatment unknown. Modified Arps withheld without reviewed treatment evidence; no assumption from horizontal status.",{className:"dca-wide"});
+ const fracLine=el(fmt,"small","The treatment supplement covers one Lea County well and one Eddy County well. "+(documented?"Documented treatment"+(filed?.stageCount?": "+filed.stageCount+" stages.":"."):"Treatment unknown. Modified Arps withheld without reviewed treatment evidence; no assumption from horizontal status.")+" ",{className:"dca-wide"});
  if(documented){
   el(fracLine,"a","OCD filing / evidence",{href:frac.sourceRef,target:"_blank",rel:"noopener"});
   if(filed?.dateCaution||filed?.notes)el(fracLine,"span"," "+(filed.dateCaution??filed.notes));
@@ -152,6 +152,7 @@ function viewer(d,status,host,initialPhase,summary){
     pools:rows.filter(r=>r.volume>0).map(r=>byMonth.get(r.month)?.pool)});
   NMVolume.renderWell(subtotal,volumeEvidence);
   const extra=window.NMUnassigned?.rows.filter(r=>r.api===d.api)||[];
+  if(extra.length)el(subtotal,"p","The unassigned GO-TECH records cover only four Eddy County wells in November and December 2011.");
   for(const r of extra)el(subtotal,"p","Separate unassigned GO-TECH amount · "+r.month+" · "+r[phase.value]+" "+nodename(phase.value)+" · "+r.days+" reported days · "+r.receipt+". Outside the curve and fit.");
   if(!rows.some(r=>r.volume>0)){
     el(history,"p","No positive, unambiguous monthly "+phase.value+" volumes to plot through "+d.cutoff+". Inspect the archive records below or switch phase.");

@@ -65,17 +65,12 @@
     })) throw Error("Manual records could not be read. Existing storage has been preserved.");
     return records;
   }
-  // The typed status stays in the record. When its API is a well the map knows, the point carries that
-  // well's NMOCD status instead, so the marker, filters and sublayers follow it. Nothing here is saved.
+  // Local manual points keep their entered status. Permitted points use the New marker.
   function setStatus(p) {
-    const r = p.manual;
-    p.official = global.NMAutoOverlap?.statusFor(r.api) || null;
-    // Map permitted wells to the existing New display class.
-    p[5] = p.official ? p.official.status || null : r.status === "APD / permitted" ? "New" : r.status;
+    p[5] = p.manual.status === "APD / permitted" ? "New" : p.manual.status;
   }
-  const shownStatus = p => p.official ? p.official.status || "Not recorded" : p.manual.status;
+  const shownStatus = p => p.manual.status;
   function asPoint(r) {
-    // Unknown type/direction follow the native unrecorded choices. The printed API only links the status.
     const legal = r.sectionKey.replace(/^T(\S+) R(\S+) S(\d+)$/, "$3-$1-$2").replace("20.2S-", "20H-");
     const p = [r.lng,r.lat,r.id,[r.name,r.number].filter(Boolean).join(" "),null,null,
       r.operator,r.county,legal ? (r.surface?.ul || "?") + "-" + legal : "",

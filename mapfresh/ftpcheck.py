@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import stat
 import tempfile
 import threading
@@ -78,6 +79,14 @@ def _check_archive(path, item):
     return None
 
 
+def _login(ftp):
+    ftp.login()
+    # Large volume files can outlive the idle timeout of the separate
+    # control connection even while the data socket is busy.
+    if hasattr(socket, 'SIO_KEEPALIVE_VALS'):
+        ftp.sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 30000, 10000))
+
+
 def _candidate(ftp, stage, item, name, revision):
     """Keep one uncommitted candidate per source on C: across repeated opens."""
     stamp, size = revision
@@ -100,21 +109,43 @@ def _candidate(ftp, stage, item, name, revision):
         work = physical_stage(Path(tmp))
         path = work / 'source.zip'
         h = hashlib.sha256()
+        confirmed = True
         with path.open('xb') as out:
             def receive(block):
                 if out.tell() + len(block) > size:
                     raise ValueError('OCD archive grew during transfer.')
                 out.write(block)
                 h.update(block)
-            ftp.retrbinary('RETR ' + name, receive, blocksize=256 * 1024)
+            try:
+                ftp.retrbinary('RETR ' + name, receive, blocksize=256 * 1024)
+            except (TimeoutError, ConnectionError, EOFError):
+                if out.tell() != size:
+                    raise
+                # Lost completion reply. Only retain a quarantined copy after
+                # an independent revision read and a full ZIP integrity check.
+                # This transfer cannot authorize an update.
+                confirmed = False
+                ftp.close()
+                ftp.connect(_HOST, timeout=60)
+                _login(ftp)
             out.flush()
             os.fsync(out.fileno())
         if path.stat().st_size != size or _revision(ftp, name) != revision:
             raise ValueError('OCD file changed during transfer. No installation.')
         _check_archive(path, item)
+        if not confirmed:
+            with ZipFile(path) as archive:
+                if archive.testzip():
+                    raise ValueError('OCD archive CRC failed after a lost completion reply.')
+            # The CRC pass can itself last longer than a control connection.
+            ftp.close()
+            ftp.connect(_HOST, timeout=60)
+            _login(ftp)
+            if _revision(ftp, name) != revision:
+                raise ValueError('OCD revision changed during archive verification.')
         if _digest(path) != h.hexdigest():
             raise ValueError('OCD candidate failed digest readback.')
-        data = dict(name=name, stamp=stamp, bytes=size, sha256=h.hexdigest())
+        data = dict(name=name, stamp=stamp, bytes=size, sha256=h.hexdigest(), confirmed=confirmed)
         temp = work / 'receipt.json'
         temp.write_text(json.dumps(data), encoding='utf8')
         os.replace(path, dest)
@@ -122,8 +153,8 @@ def _candidate(ftp, stage, item, name, revision):
         return data
 
 
-def observe(s, stage, pin):
-    """Return only reconciled evidence. Changed and unknown revisions fail closed."""
+def observe(s, stage, pin, scope="full"):
+    """Return only reconciled evidence. An incremental check reads MDTM and SIZE only."""
     stage = physical_stage(stage)
     item = s['ftpItem']
     url = urlsplit(s['url'])
@@ -133,10 +164,33 @@ def observe(s, stage, pin):
         raise ValueError('Unrecognized OCD source path.')
     try:
         with _LOCKS[item], ftplib.FTP(_HOST, timeout=60) as ftp:
-            ftp.login()
+            _login(ftp)
             stamp, size = rev = _revision(ftp, name)
             installed = s.get('stamp')
-            meta = dict(url=s['url'], bytes=size, modified=stamp)
+            meta = dict(url=s['url'], bytes=size, modified=stamp, scope=scope)
+            checked = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
+            if scope == "incremental":
+                # FTP publishes MDTM and SIZE only. There is no count or key listing,
+                # so the row index is not estimated and the file is not marked fresh.
+                limit = ('no count/IDs query. OCD publishes a file modification time and size, '
+                         'not a record count or a key listing. Row counts were not estimated. '
+                         'This source was not updated.')
+                if not installed:
+                    pinned = s.get('archiveBytes')
+                    comparison = ("No original size is recorded." if pinned is None else
+                                  "The size matches the receipt." if size == pinned else
+                                  "The size differs from the receipt.")
+                    return dict(meta, checked=checked, incremental=True, unverified=True,
+                                reason=limit + f' OCD reports {stamp[:14]} UTC ({size:,} bytes). '
+                                + comparison + ' No pinned modification time. No archive downloaded.')
+                if stamp[:14] == installed and size == s.get('size'):
+                    return dict(meta, checked=checked, incremental=True, unverified=True,
+                                reason=limit + ' OCD file modification time and size match the installed receipt. '
+                                       'No archive bytes were transferred.')
+                return dict(meta, checked=checked, incremental=True, unverified=True,
+                            reason=(limit + f' OCD file revision {stamp[:14]} UTC ({size:,} bytes) differs from the '
+                                    'installed receipt. This source has no row-level change feed. The archive '
+                                    'was not downloaded. A later full update has to read the new bytes.'))
             reason = ''
             expected = s.get('archiveSha256') or s.get('sourceSha256')
             if installed and stamp[:14] == installed and size == s['size']:
@@ -145,12 +199,15 @@ def observe(s, stage, pin):
                     or (installed and not expected and (stamp[:14] != installed or size != s['size']))
                     or (s.get('builtBefore') and not installed and not expected
                         and stamp[:8] > s['builtBefore'])):
-                # An unequal size cannot match a pinned ZIP. Do not fetch a
-                # multi-GB copy when a rebuild is already known to be needed.
+                # Retain one verified transfer per changed revision. Other receipts
+                # for the same file share the cache after a fresh MDTM/SIZE check.
+                staged = _candidate(ftp, stage, item, name, rev)
+                meta['sha256'] = staged['sha256']
+                note = '' if staged.get('confirmed', True) else 'Lost FTP completion reply. Full CRC passed. Quarantined. '
                 if _revision(ftp, name) != rev:
                     raise ValueError('OCD revision changed during the freshness check.')
                 return dict(meta, checked=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
-                            stale=True, reason=f'OCD file revision {stamp[:14]} UTC ({size:,} bytes) differs. '
+                            stale=True, reason=note + f'OCD file revision {stamp[:14]} UTC ({size:,} bytes) differs. '
                             'Rebuild and verify dependent joins together. Installed data retained.')
             elif not installed and not expected and not s.get('builtBefore'):
                 raise NotImplementedError(
@@ -158,7 +215,10 @@ def observe(s, stage, pin):
             else:
                 staged = _candidate(ftp, stage, item, name, rev)
                 meta['sha256'] = staged['sha256']
-                if expected and expected.lower() == staged['sha256']:
+                if not staged.get('confirmed', True):
+                    meta['stale'] = True
+                    reason = 'Lost FTP completion reply. Full CRC passed. Quarantined pending a coordinated rebuild.'
+                elif expected and expected.lower() == staged['sha256']:
                     reason = 'SHA-256 matches the pinned OCD source data.'
                 elif not installed and not expected and stamp[:8] <= s['builtBefore']:
                     raise NotImplementedError('No installed revision for comparison with this OCD file.')

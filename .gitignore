@@ -1,2 +1,4 @@
 /ftp-local/
 /.nmftp-*-staging/
+/mapfresh/session.js
+/mapfresh/__pycache__/

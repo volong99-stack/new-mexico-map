@@ -11,3 +11,7 @@
 .nm-stream-frame svg{display:block;width:100%;font:11px system-ui;fill:#365966}
 #nm-reference-data{overflow-wrap:anywhere}
 #nm-reference-data button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.nm-source-flag{margin:6px 0;padding:6px 8px;border:1px solid #e0c98a;background:#fff8e8;color:#5c3b00;font:12px/1.45 system-ui}
+.nm-source-flag strong,.nm-source-flag span{display:block}
+.nm-source-flag[data-disposition="updated"]{border-color:#9fb8d6;background:#eef4fb;color:#16324f}
+.nm-source-flag[data-disposition="indexed"]{border-color:#9fb8d6;background:#e7f0fa;color:#184e6e}
